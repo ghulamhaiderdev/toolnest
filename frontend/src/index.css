@@ -1,0 +1,68 @@
+@import '@fontsource-variable/inter';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 246 249 248;
+  --surface: 255 255 255;
+  --sunken: 238 244 242;
+  --ink: 16 35 31;
+  --muted: 75 99 93;
+  --line: 217 230 226;
+  --brand: 15 118 110;
+  --brand-strong: 17 94 89;
+  --brand-soft: 224 242 239;
+  --on-brand: 255 255 255;
+  --accent: 79 70 229;
+  --danger: 190 18 60;
+  --danger-soft: 255 236 240;
+  --ok: 21 128 61;
+  --ok-soft: 226 246 232;
+  --warn: 161 98 7;
+  --warn-soft: 254 243 219;
+}
+
+.dark {
+  --bg: 10 20 18;
+  --surface: 17 31 28;
+  --sunken: 13 25 23;
+  --ink: 230 244 240;
+  --muted: 150 177 170;
+  --line: 38 62 57;
+  --brand: 45 190 172;
+  --brand-strong: 94 222 205;
+  --brand-soft: 17 52 47;
+  --on-brand: 6 24 21;
+  --accent: 129 140 248;
+  --danger: 251 113 133;
+  --danger-soft: 62 20 30;
+  --ok: 74 222 128;
+  --ok-soft: 18 52 33;
+  --warn: 251 191 36;
+  --warn-soft: 58 44 12;
+}
+
+@layer base {
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  html.dark { color-scheme: dark; }
+  body { @apply bg-bg font-sans text-ink antialiased; }
+  :focus-visible { @apply outline-none ring-2 ring-brand ring-offset-2 ring-offset-bg; }
+  ::selection { background: rgb(var(--brand) / 0.25); }
+  h1, h2, h3 { @apply tracking-tight; }
+  [dir='rtl'], .rtl { font-family: 'Noto Nastaliq Urdu', 'Inter Variable', system-ui, sans-serif; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .container-page { @apply mx-auto w-full max-w-[1216px] px-4 sm:px-6 lg:px-8; }
+  .prose-page p { @apply mb-4 leading-7 text-muted; }
+  .prose-page h2 { @apply mb-3 mt-10 text-xl font-bold text-ink sm:text-2xl; }
+  .prose-page h3 { @apply mb-2 mt-6 text-lg font-semibold text-ink; }
+  .prose-page ul { @apply mb-4 list-disc space-y-2 pl-6 text-muted; }
+  .prose-page a { @apply font-medium text-brand underline underline-offset-2 hover:text-brand-strong; }
+}

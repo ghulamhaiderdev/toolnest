@@ -1,0 +1,24 @@
+{
+  "name": "toolnest",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w frontend",
+    "build": "npm run build -w frontend",
+    "typecheck": "npm run typecheck -w frontend",
+    "lint": "npm run lint -w frontend",
+    "test": "npm run test -w frontend",
+    "test:e2e": "npm run test:e2e -w frontend",
+    "dev:api": "npm run dev -w backend",
+    "test:api": "npm run test -w backend",
+    "build:api": "npm run build -w backend"
+  },
+  "overrides": {
+    "rollup": ">=4.0.0 <4.64.6"
+  }
+}

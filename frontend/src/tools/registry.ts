@@ -1,0 +1,35 @@
+import { lazy } from 'react';
+import type { ComponentType, LazyExoticComponent } from 'react';
+
+/** Each tool is its own chunk: it is downloaded only when its page is opened. */
+export const toolComponents: Record<string, LazyExoticComponent<ComponentType>> = {
+  'json-formatter': lazy(() => import('./json-formatter/Tool')),
+  'word-counter': lazy(() => import('./word-counter/Tool')),
+  'image-compressor': lazy(() => import('./image-compressor/Tool')),
+  'percentage-calculator': lazy(() => import('./percentage/Tool')),
+  'url-encoder-decoder': lazy(() => import('./url-codec/Tool')),
+  'base64-encoder-decoder': lazy(() => import('./base64/Tool')),
+  'qr-code-generator': lazy(() => import('./qr/Tool')),
+  'compound-interest-calculator': lazy(() => import('./compound/Tool')),
+  'pakistan-salary-tax-calculator': lazy(() => import('./pk-salary-tax/Tool')),
+  'image-to-pdf': lazy(() => import('./image-to-pdf/Tool')),
+  'password-generator': lazy(() => import('./password-generator/Tool')),
+  'eu-vat-calculator': lazy(() => import('./eu-vat/Tool')),
+  'cross-border-b2b-invoice': lazy(() => import('./cross-border-invoice/Tool')),
+  'pdf-compressor': lazy(() => import('./pdf-compressor/Tool')),
+  'heic-to-jpg': lazy(() => import('./heic-to-jpg/Tool')),
+  'merge-split-pdf': lazy(() => import('./pdf-pages/Tool')),
+  'loan-mortgage-calculator': lazy(() => import('./loan-mortgage/Tool')),
+  'meta-tag-serp-preview': lazy(() => import('./meta-serp/Tool')),
+  'background-remover-hd': lazy(() => import('./background-remover/Tool')),
+  'pakistan-electricity-bill-calculator': lazy(() => import('./pk-electricity/Tool')),
+  'passport-photo-resizer': lazy(() => import('./passport-photo/Tool')),
+  'csv-cleaner': lazy(() => import('./csv-cleaner/Tool')),
+  'system-information-checker': lazy(() => import('./system-info/Tool')),
+  'ai-prompt-builder': lazy(() => import('./ai-prompts/General')),
+  'ai-email-prompt-builder': lazy(() => import('./ai-prompts/Email')),
+  'ai-product-description-prompt-builder': lazy(() => import('./ai-prompts/Product')),
+  'ai-study-helper-prompt-builder': lazy(() => import('./ai-prompts/Study')),
+  'grammar-style-checker': lazy(() => import('./grammar-checker/Tool')),
+  'gemini-quiz-game': lazy(() => import('./quiz-game/Tool')),
+};

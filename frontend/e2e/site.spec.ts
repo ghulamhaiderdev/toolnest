@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('navigation and SEO basics', () => {
+  test('home page lists the tools and links to a tool', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('online tools');
+    await page.getByRole('link', { name: 'JSON Formatter & Validator' }).first().click();
+    await expect(page).toHaveURL(/\/tools\/json-formatter$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('JSON Formatter & Validator');
+  });
+
+  test('tool directory search filters tools', async ({ page }) => {
+    await page.goto('/tools');
+    await page.getByLabel('Search tools').fill('qr');
+    await expect(page.getByText('1 tool found')).toBeVisible();
+    await expect(page.getByRole('link', { name: /QR Code Generator/ })).toBeVisible();
+  });
+
+  test('unknown URL shows the 404 page', async ({ page }) => {
+    await page.goto('/does-not-exist');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page could not be found');
+  });
+
+  test('each tool page has a unique title and a description', async ({ page }) => {
+    const titles = new Set<string>();
+    for (const slug of ['json-formatter', 'word-counter', 'percentage-calculator', 'pakistan-salary-tax-calculator']) {
+      await page.goto(`/tools/${slug}`);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.{40,}/);
+      titles.add(await page.title());
+    }
+    expect(titles.size).toBe(4);
+  });
+
+  test('mobile menu opens and navigates', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'mobile only');
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('link', { name: 'About' }).first().click();
+    await expect(page).toHaveURL(/\/about$/);
+  });
+});
+
+test.describe('tools work end to end', () => {
+  test('JSON formatter formats and reports errors', async ({ page }) => {
+    await page.goto('/tools/json-formatter');
+    await page.getByLabel('Your JSON').fill('{"a":1,"b":[1,2]}');
+    await page.getByRole('button', { name: 'Format' }).click();
+    await expect(page.getByLabel('Result')).toHaveValue(/"a": 1/);
+    await page.getByLabel('Your JSON').fill('{"a":}');
+    await page.getByRole('button', { name: 'Format' }).click();
+    await expect(page.getByRole('alert')).toContainText('Invalid JSON');
+  });
+
+  test('word counter counts live', async ({ page }) => {
+    await page.goto('/tools/word-counter');
+    await page.getByLabel('Your text').fill('Hello world. How are you?');
+    await expect(page.getByText('Words', { exact: true }).locator('..')).toContainText('5');
+  });
+
+  test('percentage calculator gives 360 for 15% of 2,400', async ({ page }) => {
+    await page.goto('/tools/percentage-calculator');
+    await page.getByLabel('Percentage (X)').fill('15');
+    await page.getByLabel('Number (Y)').fill('2,400');
+    await page.getByRole('button', { name: 'Calculate' }).click();
+    await expect(page.getByText('360').first()).toBeVisible();
+  });
+
+  test('URL encoder encodes a value', async ({ page }) => {
+    await page.goto('/tools/url-encoder-decoder');
+    await page.getByLabel('Text or URL to encode').fill('tea & biscuits');
+    await expect(page.getByLabel('Result')).toHaveValue('tea%20%26%20biscuits');
+  });
+
+  test('Base64 encodes Urdu text', async ({ page }) => {
+    await page.goto('/tools/base64-encoder-decoder');
+    await page.getByLabel('Text to encode').fill('پاکستان');
+    await expect(page.getByLabel('Result')).toHaveValue('2b7Yp9qp2LPYqtin2YY=');
+  });
+
+  test('compound interest shows a final balance', async ({ page }) => {
+    await page.goto('/tools/compound-interest-calculator');
+    await expect(page.getByText('Final balance', { exact: true }).first()).toBeVisible();
+  });
+
+  test('salary tax: Rs 100,000 per month gives Rs 6,000 a year', async ({ page }) => {
+    await page.goto('/tools/pakistan-salary-tax-calculator');
+    await page.getByLabel('Monthly taxable salary (PKR)').fill('100000');
+    await page.getByRole('button', { name: 'Calculate tax' }).click();
+    await expect(page.getByText(/PKR\s6,000/).first()).toBeVisible();
+  });
+
+  test('QR code renders a canvas and offers downloads', async ({ page }) => {
+    await page.goto('/tools/qr-code-generator');
+    await expect(page.getByRole('img', { name: 'Generated QR code' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Download PNG/ })).toBeEnabled();
+  });
+
+  test('image to PDF builds a PDF from a PNG', async ({ page }) => {
+    await page.goto('/tools/image-to-pdf');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.locator('input[type=file]').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: png });
+    await page.getByRole('button', { name: 'Create PDF' }).click();
+    await expect(page.getByText(/PDF ready: 1 page/)).toBeVisible();
+  });
+
+  test('image compressor produces a result for a PNG', async ({ page }) => {
+    await page.goto('/tools/image-compressor');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.locator('input[type=file]').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: png });
+    await page.getByRole('button', { name: 'Compress images' }).click();
+    await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+  });
+});

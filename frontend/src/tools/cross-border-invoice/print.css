@@ -1,0 +1,20 @@
+@media print {
+  @page { margin: 16mm; }
+  body * { visibility: hidden !important; }
+  .invoice-print, .invoice-print * { visibility: visible !important; }
+  .invoice-print {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    border: 0 !important;
+    padding: 0 !important;
+    color: #10231f !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  .invoice-print * { color: #10231f !important; }
+  .invoice-print .text-muted { color: #4b635d !important; }
+  .invoice-print .bg-brand-soft,
+  .invoice-print .bg-sunken { background: #f1f5f4 !important; }
+  .invoice-print table { page-break-inside: avoid; }
+}
