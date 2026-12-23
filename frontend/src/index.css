@@ -5,17 +5,17 @@
 @tailwind utilities;
 
 :root {
-  --bg: 246 249 248;
-  --surface: 255 255 255;
-  --sunken: 238 244 242;
-  --ink: 16 35 31;
-  --muted: 75 99 93;
-  --line: 217 230 226;
-  --brand: 15 118 110;
-  --brand-strong: 17 94 89;
-  --brand-soft: 224 242 239;
+  --bg: 249 247 241;
+  --surface: 255 255 252;
+  --sunken: 241 239 231;
+  --ink: 27 31 27;
+  --muted: 100 107 98;
+  --line: 224 224 213;
+  --brand: 226 93 60;
+  --brand-strong: 190 68 40;
+  --brand-soft: 255 237 228;
   --on-brand: 255 255 255;
-  --accent: 79 70 229;
+  --accent: 184 225 78;
   --danger: 190 18 60;
   --danger-soft: 255 236 240;
   --ok: 21 128 61;
@@ -25,17 +25,17 @@
 }
 
 .dark {
-  --bg: 10 20 18;
-  --surface: 17 31 28;
-  --sunken: 13 25 23;
-  --ink: 230 244 240;
-  --muted: 150 177 170;
-  --line: 38 62 57;
-  --brand: 45 190 172;
-  --brand-strong: 94 222 205;
-  --brand-soft: 17 52 47;
-  --on-brand: 6 24 21;
-  --accent: 129 140 248;
+  --bg: 17 22 19;
+  --surface: 26 32 28;
+  --sunken: 20 26 22;
+  --ink: 234 238 224;
+  --muted: 160 171 155;
+  --line: 51 61 51;
+  --brand: 249 132 97;
+  --brand-strong: 255 158 125;
+  --brand-soft: 59 37 29;
+  --on-brand: 26 20 17;
+  --accent: 210 241 105;
   --danger: 251 113 133;
   --danger-soft: 62 20 30;
   --ok: 74 222 128;
@@ -47,11 +47,16 @@
 @layer base {
   html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
   html.dark { color-scheme: dark; }
-  body { @apply bg-bg font-sans text-ink antialiased; }
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    background-image: radial-gradient(at 8% 0%, rgb(var(--brand) / 0.055), transparent 28%), radial-gradient(at 94% 12%, rgb(var(--accent) / 0.07), transparent 22%);
+    background-attachment: fixed;
+  }
   :focus-visible { @apply outline-none ring-2 ring-brand ring-offset-2 ring-offset-bg; }
   ::selection { background: rgb(var(--brand) / 0.25); }
   h1, h2, h3 { @apply tracking-tight; }
   [dir='rtl'], .rtl { font-family: 'Noto Nastaliq Urdu', 'Inter Variable', system-ui, sans-serif; }
+  button, a, input, select { -webkit-tap-highlight-color: transparent; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -59,10 +64,15 @@
 }
 
 @layer components {
-  .container-page { @apply mx-auto w-full max-w-[1216px] px-4 sm:px-6 lg:px-8; }
+  .container-page { @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8; }
   .prose-page p { @apply mb-4 leading-7 text-muted; }
   .prose-page h2 { @apply mb-3 mt-10 text-xl font-bold text-ink sm:text-2xl; }
   .prose-page h3 { @apply mb-2 mt-6 text-lg font-semibold text-ink; }
   .prose-page ul { @apply mb-4 list-disc space-y-2 pl-6 text-muted; }
   .prose-page a { @apply font-medium text-brand underline underline-offset-2 hover:text-brand-strong; }
+  .workbench-grid {
+    background-image: linear-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.055) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: linear-gradient(to bottom right, black, transparent 76%);
+  }
 }

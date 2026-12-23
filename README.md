@@ -5,7 +5,7 @@ Free online tools that mostly run in the browser. The Grammar & Style Checker se
 ```
 toolnest/
 ├── frontend/   React 19 + TypeScript + Vite + Tailwind CSS (the website, all 29 tools)
-├── backend/    Express + TypeScript + Zod API (health, contact and optional Gemini quiz)
+├── backend/    Express + TypeScript + Zod API (health, contact, analytics/admin and optional Gemini quiz)
 ├── shared/     Code used by both the site and the build script (tool registry, FBR slabs, SEO helpers)
 └── docs/       Deployment, SEO, AdSense, tax sources, costs, project status
 ```
@@ -46,7 +46,7 @@ toolnest/
 
 The Grammar & Style Checker sends text directly to the LanguageTool public API only after consent and a button click. The Gemini AI Quiz Game sends a topic and quiz settings through the backend to Google only after consent; set `GEMINI_API_KEY` on the backend to enable generation. See the [privacy policy](frontend/src/pages/Info.tsx) and tool pages for details.
 
-Other pages: `/` home, `/tools` searchable directory, `/category/:id`, `/europe`, `/pakistan`, `/about`, `/contact`, `/privacy-policy`, `/terms`, `/disclaimer`, 404.
+Other pages: `/` home, `/tools` searchable directory, `/category/:id`, `/europe`, `/pakistan`, `/about`, `/contact`, `/privacy-policy`, `/terms`, `/disclaimer`, `/admin` (private), 404.
 
 ## Quick start
 
@@ -65,11 +65,13 @@ npm run dev:api             # http://localhost:4000/api/v1/health
 npm run test:api
 ```
 
+The System Information Checker exports its current report as a PDF. The private admin dashboard is at `/admin`; it requires Supabase and backend-only `ADMIN_PASSWORD` and `ADMIN_SESSION_SECRET` values. See [the deployment guide](docs/DEPLOYMENT.md) for Vercel/GitHub setup and secret generation. Analytics stores daily tool views and referrer hostnames only—no visitor IDs or raw referrer URLs.
+
 Requires Node 20+ (22 recommended).
 
 ## Design
 
-Modern, mobile-first layout with light and dark themes (light by default, switchable in the header), large tap targets, a hamburger menu on phones and tables that scroll sideways instead of breaking the page. Fonts are bundled with the site (Inter via `@fontsource-variable/inter`) so no request goes to a third-party font server, which matters for European visitors. Colours are defined once as CSS variables in `frontend/src/index.css`.
+Distinctive, mobile-first workbench styling with light and dark themes (light by default, switchable in the header), large tap targets, a hamburger menu on phones and tables that scroll sideways instead of breaking the page. Fonts are bundled with the site (Inter via `@fontsource-variable/inter`) so no request goes to a third-party font server, which matters for European visitors. Colours are defined once as CSS variables in `frontend/src/index.css`.
 
 ## Where things are
 

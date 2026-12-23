@@ -135,9 +135,9 @@ write('404.html', render({ path: '/404', title: 'Page not found | ToolNest', des
 if (siteUrl) {
   const urls = pages.map((p) => `  <url><loc>${esc(siteUrl + p.path)}</loc></url>`).join('\n');
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-  write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
+  write('robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml\n`);
 } else {
-  write('robots.txt', 'User-agent: *\nAllow: /\n');
+  write('robots.txt', 'User-agent: *\nAllow: /\nDisallow: /admin\n');
   console.warn('[postbuild] VITE_SITE_URL is empty: canonical URLs and sitemap.xml were NOT generated. Set it before deploying.');
 }
 

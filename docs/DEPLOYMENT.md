@@ -1,45 +1,91 @@
 # Deployment guide
 
-Nothing has been deployed from this repository. These are the steps to do it yourself.
+The repository is configured for a Vercel deployment from the GitHub monorepo. The frontend is built as static files, and the Express API is exposed as a Vercel serverless function at the same origin.
 
-## 1. Frontend on Cloudflare Pages (static, low cost)
+## 1. Prepare Supabase
 
-1. Push the repository to GitHub/GitLab.
-2. Cloudflare dashboard → Workers & Pages → Create → Pages → connect the repo.
-3. Build settings: root directory `/` (monorepo root), build command `npm ci && npm run build -w frontend`, output directory `frontend/dist`. Node 20 or newer (set `NODE_VERSION=22` as an environment variable).
-4. Environment variables (Production), see `frontend/.env.example`: `VITE_SITE_URL`, `VITE_OPERATOR_NAME`, `VITE_OPERATOR_ADDRESS`, `VITE_CONTACT_EMAIL`, optional `VITE_API_URL`, ads variables (leave off).
-5. Custom domain: Pages project → Custom domains → add your domain and follow the DNS instructions. HTTPS certificates are issued automatically by Cloudflare; confirm the padlock and enable "Always use HTTPS" in the zone settings.
-6. Other static hosts (Netlify, Vercel, GitHub Pages) also work: the output is plain files. Use the same build command and make sure unknown URLs return `404.html` with status 404. Check the host's current free-tier limits first.
+1. Create a Supabase project.
+2. Run `backend/supabase/schema.sql` and then `backend/supabase/analytics.sql` in the SQL editor.
+3. Copy the project URL and service-role key from Supabase settings. The service-role key is server-only; never add it to a `VITE_` variable or commit it.
 
-Free-tier limits for Cloudflare Pages as documented on 2026-10-12: 500 builds per month, 20,000 files per site, 25 MiB per file. Providers change plans, so re-check before relying on them.
+## 2. Connect GitHub to Vercel
 
-## 2. Backend (needed for the contact form API or Gemini quiz generation)
+1. Push this repository to your personal GitHub account.
+2. In Vercel, choose **Add New → Project**, import `ghulamhaiderdev/toolnest`, and keep the repository root as the project root.
+3. The committed `vercel.json` sets `npm ci`, `npm run build`, and `frontend/dist`. Select Node.js 20 or newer if Vercel asks for a runtime version.
+4. Add the environment variables below to Vercel's Production environment (and Preview if you want protected preview dashboards).
+5. Deploy. Vercel will automatically build new deployments when commits are pushed to the connected branch.
 
-Most browser-based tools need no server. Deploy the backend for `POST /api/v1/contact` and Gemini quiz generation.
+### Vercel environment variables
 
-1. Create a Supabase project, run `backend/supabase/schema.sql` in the SQL editor (it enables row level security with no public policies).
-2. Pick any host that runs Node 20+ (Render, Railway, Fly.io, a small VPS...). Check its current free-tier terms (sleeping, hours, regions) yourself.
-3. Build `npm ci && npm run build -w backend`, start `npm run start -w backend`.
-4. Environment variables: `NODE_ENV=production`, `PORT` (host usually sets it), `TRUST_PROXY=1` behind a proxy, `CORS_ORIGINS=https://your-domain` (exact origins, no wildcards), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and optionally `GEMINI_API_KEY` from Google AI Studio. **Keep both the service role key and Gemini key on the backend host; never use a `VITE_` variable for secrets.** Gemini requests use the site operator’s quota and may incur charges.
-5. Put `VITE_API_URL=https://your-api-host` in the frontend environment and rebuild. Test `GET /api/v1/health` and `GET /api/v1/quiz/availability` over HTTPS. Include your site origin in backend `CORS_ORIGINS`.
+Frontend build variables (see `frontend/.env.example`):
 
-If you skip the backend, set `VITE_CONTACT_EMAIL` and the contact page shows a mailto button.
+- `VITE_SITE_URL=https://your-domain.example`
+- `VITE_OPERATOR_NAME`, `VITE_OPERATOR_ADDRESS`, and `VITE_CONTACT_EMAIL`
+- Leave `VITE_API_URL` empty: the API runs on the same Vercel origin.
 
-## 3. Google Search Console
+Backend runtime variables:
+
+- `NODE_ENV=production`
+- `TRUST_PROXY=1`
+- `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`
+- `ADMIN_USERNAME=admin` (or choose another username)
+- `ADMIN_PASSWORD` — set a unique password of at least 16 characters.
+- `ADMIN_SESSION_SECRET` — set a separate random secret of at least 32 characters.
+- `CORS_ORIGINS` may list exact allowed origins; same-origin requests are also supported.
+
+Generate secrets locally with:
+
+```bash
+openssl rand -base64 24
+openssl rand -hex 32
+```
+
+Use the first value for `ADMIN_PASSWORD` and the second for `ADMIN_SESSION_SECRET`. Set them directly in Vercel's environment-variable settings; do not put them in frontend variables, source code, or GitHub. The admin login is at `/admin`; there is no built-in password. Its username is the configured `ADMIN_USERNAME` (defaults to `admin`).
+
+The analytics API stores daily counts by tool and referrer hostname only. It does not store raw URLs, IP addresses, unique visitor IDs, or analytics cookies. New deployments begin collecting views after the Supabase SQL setup and environment variables are in place.
+
+## 3. Local backend and dashboard
+
+```bash
+cp backend/.env.example backend/.env
+# Fill in Supabase and admin environment variables in backend/.env.
+npm run dev:api
+npm run dev
+```
+
+The Vite development proxy sends `/api/v1` requests to `http://localhost:4000`. Open `http://localhost:5173/admin` and sign in with the configured backend username and password.
+
+## 4. Other backend hosts
+
+The Express server can also run on a Node 20+ host:
+
+```bash
+npm ci
+npm run build -w backend
+npm run start -w backend
+```
+
+Set the same backend variables above, plus `PORT` and the exact frontend origin in `CORS_ORIGINS`. Set `VITE_API_URL` to the HTTPS API origin and rebuild the frontend. Keep the backend and frontend on the same site when possible so the secure admin session cookie works reliably.
+
+## 5. Google Search Console
 
 1. Add your domain as a Domain property (DNS TXT verification) or URL-prefix property.
-2. Sitemaps → submit `https://your-domain/sitemap.xml`.
-3. URL Inspection → test a tool page → Request indexing.
+2. In Sitemaps, submit `https://your-domain.example/sitemap.xml`.
+3. In URL Inspection, test a tool page and request indexing.
 4. Check the Pages and Experience reports after a few days.
 
-## 4. AdSense
+## 6. AdSense
 
 Follow `docs/ADSENSE.md`. Only after Google approves your site and a consent setup is in place.
 
-## 5. Checklist before announcing the site
+## 7. Checklist before announcing the site
 
-- [ ] `npm install`, `npm run build`, `npm test`, `npm run lint`, `npm run test:e2e`, `npm run test:api` all pass on your machine
+- [ ] `npm ci`, `npm run build`, `npm test`, `npm run lint`, `npm run test:e2e`, `npm run test:api` all pass on your machine
 - [ ] Opened every tool on a real phone (Android and iPhone) and a desktop browser
 - [ ] `VITE_SITE_URL`, operator details and contact email set; Privacy/Terms reviewed
 - [ ] FBR slabs re-checked (`docs/TAX-SOURCES.md`)
 - [ ] Unknown URL returns HTTP 404; `https://your-domain/sitemap.xml` and `/robots.txt` load
+- [ ] Confirm `/admin`, `/api/v1/health`, and `/api/v1/admin/session` behave as expected; unauthenticated requests cannot read `/api/v1/admin/analytics`
+- [ ] Review the privacy policy and tool output on desktop and mobile
+- [ ] Follow `docs/ADSENSE.md` before enabling ads

@@ -27,10 +27,6 @@ const config: UserConfig & { test: { environment: string; include: string[] } } 
       '/api/v1': {
         target: 'http://127.0.0.1:4000',
         changeOrigin: true,
-        configure(proxy) {
-          // Development proxy calls the local API; let its no-Origin server request pass CORS.
-          proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('origin'));
-        },
       } satisfies ProxyOptions,
     },
   },

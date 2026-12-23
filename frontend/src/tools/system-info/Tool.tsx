@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, CopyButton } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { createSystemInfoPdf, formatSystemInfoReport } from './report';
 
 type InfoRow = { section: string; label: string; value: string };
 type ExtendedNavigator = Navigator & {
@@ -73,6 +75,8 @@ export default function SystemInfoTool() {
   const [publicIp, setPublicIp] = useState('');
   const [ipStatus, setIpStatus] = useState('');
   const [checkingIp, setCheckingIp] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
   useEffect(() => {
     const update = () => {
       void getCompleteSystemInfo().then(setRows);
@@ -83,8 +87,29 @@ export default function SystemInfoTool() {
     window.addEventListener('offline', update);
     return () => { window.removeEventListener('resize', update); window.removeEventListener('online', update); window.removeEventListener('offline', update); };
   }, []);
-  const report = useMemo(() => [...rows.map(({ section, label, value }) => `${section} · ${label}: ${value}`), ...(publicIp ? [`Network · Public IP (looked up via ipify.org): ${publicIp}`] : [])].join('\n'), [rows, publicIp]);
+  const report = useMemo(() => formatSystemInfoReport(rows, publicIp), [rows, publicIp]);
   const sections = [...new Set(rows.map((row) => row.section))];
+  const downloadReport = async () => {
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      const bytes = await createSystemInfoPdf(rows, publicIp);
+      const blob = new Blob([bytes.slice().buffer], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `toolnest-system-info-${new Date().toISOString().slice(0, 10)}.pdf`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      console.error('Could not create the System Checker PDF.', error);
+      setDownloadError('The PDF could not be created. Please try again.');
+    } finally {
+      setDownloading(false);
+    }
+  };
   const checkPublicIp = async () => {
     setCheckingIp(true); setIpStatus(''); setPublicIp('');
     try {
@@ -98,7 +123,8 @@ export default function SystemInfoTool() {
     finally { setCheckingIp(false); }
   };
   return <div className="space-y-5">
-    <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => { void getCompleteSystemInfo().then(setRows); }}>Refresh information</Button>{rows.length > 0 && <CopyButton text={report} label="Copy report" />}</div>
+    <div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => { void getCompleteSystemInfo().then(setRows); }}>Refresh information</Button>{rows.length > 0 && <><CopyButton text={report} label="Copy report" /><Button variant="secondary" onClick={downloadReport} disabled={downloading}><Icon name="download" size={16} />{downloading ? 'Creating PDF…' : 'Download PDF'}</Button></>}</div>
+    {downloadError && <Alert tone="error">{downloadError}</Alert>}
     {sections.map((section) => <section key={section} className="overflow-hidden rounded-2xl border border-line"><h2 className="bg-sunken px-4 py-3 font-bold text-ink">{section}</h2><dl className="divide-y divide-line">{rows.filter((row) => row.section === section).map((row) => <div key={row.label} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(12rem,1fr)_2fr] sm:gap-4"><dt className="text-sm text-muted">{row.label}</dt><dd className="break-words text-sm font-medium text-ink">{row.value}</dd></div>)}</dl></section>)}
     <section className="space-y-3 rounded-2xl border border-line p-4"><h2 className="font-bold text-ink">Optional public IP lookup</h2><p className="text-sm text-muted">Clicking the button sends a request to <a className="underline" href="https://www.ipify.org/" target="_blank" rel="noreferrer">ipify.org</a>, which can see your public IP address. Your IP is not sent unless you choose this lookup.</p><Button variant="secondary" onClick={checkPublicIp} disabled={checkingIp}>{checkingIp ? 'Checking…' : 'Check public IP'}</Button>{publicIp && <p className="font-mono text-sm text-ink" aria-live="polite">Public IP: {publicIp}</p>}{ipStatus && <p className="text-sm text-danger" role="alert">{ipStatus}</p>}</section>
     <Alert tone="info"><div className="space-y-2"><p>RAM is a coarse browser-provided estimate. Websites cannot read exact installed RAM or total/free disk space. Storage details above only describe space allocated to ToolNest in this browser. Browsers also do not expose a device’s MAC address or local network IP.</p><p>For exact figures, check your device settings: Windows: Settings → System → About or Storage; Mac: Apple menu → About This Mac or System Settings → General → Storage; iPhone/iPad: Settings → General → Storage; Android: Settings → About phone or Storage. Menu names vary by device.</p></div></Alert>

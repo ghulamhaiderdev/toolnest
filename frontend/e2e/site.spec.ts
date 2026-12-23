@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('navigation and SEO basics', () => {
   test('home page lists the tools and links to a tool', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('online tools');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Less busywork');
     await page.getByRole('link', { name: 'JSON Formatter & Validator' }).first().click();
     await expect(page).toHaveURL(/\/tools\/json-formatter$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('JSON Formatter & Validator');
@@ -81,6 +81,14 @@ test.describe('tools work end to end', () => {
   test('compound interest shows a final balance', async ({ page }) => {
     await page.goto('/tools/compound-interest-calculator');
     await expect(page.getByText('Final balance', { exact: true }).first()).toBeVisible();
+  });
+
+  test('System Information Checker downloads a PDF report', async ({ page }) => {
+    await page.goto('/tools/system-information-checker');
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download PDF' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^toolnest-system-info-\d{4}-\d{2}-\d{2}\.pdf$/);
   });
 
   test('salary tax: Rs 100,000 per month gives Rs 6,000 a year', async ({ page }) => {

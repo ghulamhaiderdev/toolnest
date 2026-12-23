@@ -26,13 +26,13 @@ export function Header() {
   }, []);
 
   const link = ({ isActive }: { isActive: boolean }) =>
-    cn('rounded-lg px-3 py-2 text-sm font-semibold transition-colors', isActive ? 'bg-brand-soft text-brand-strong' : 'text-muted hover:text-ink');
+    cn('rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors', isActive ? 'bg-ink text-bg' : 'text-muted hover:bg-sunken hover:text-ink');
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur">
-      <div className="container-page flex h-16 items-center justify-between gap-3">
+    <header className="sticky top-0 z-40 border-b border-line/80 bg-bg/85 backdrop-blur-xl">
+      <div className="container-page flex h-[76px] items-center justify-between gap-3">
         <Logo />
-        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 rounded-full border border-line/80 bg-surface/80 p-1 md:flex">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} className={link}>
               {n.label}
@@ -46,25 +46,25 @@ export function Header() {
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-pressed={isDark}
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-surface text-muted transition-colors hover:bg-sunken hover:text-ink"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-brand/40 hover:text-brand"
           >
             <Icon name={isDark ? 'sun' : 'moon'} size={18} />
           </button>
-          <Link to="/tools" className="hidden min-h-[40px] items-center rounded-xl bg-brand px-5 text-sm font-bold text-on-brand hover:bg-brand-strong sm:inline-flex">Browse tools</Link>
+          <Link to="/tools" className="hidden min-h-[42px] items-center rounded-full bg-brand px-5 text-sm font-bold text-on-brand shadow-sm transition hover:-translate-y-0.5 hover:bg-brand-strong sm:inline-flex">Explore tools <Icon name="arrow" size={15} className="ml-1" /></Link>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? 'Close menu' : 'Open menu'}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-ink hover:bg-sunken md:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink hover:bg-sunken md:hidden"
           >
             <Icon name={open ? 'x' : 'menu'} />
           </button>
         </div>
       </div>
       {open && (
-        <nav id="mobile-nav" aria-label="Mobile" className="border-t border-line bg-surface md:hidden">
+        <nav id="mobile-nav" aria-label="Mobile" className="border-t border-line bg-bg/95 backdrop-blur md:hidden">
           <ul className="container-page flex flex-col gap-1 py-3">
             {NAV.map((n) => (
               <li key={n.to}>

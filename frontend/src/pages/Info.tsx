@@ -131,7 +131,9 @@ export function Privacy() {
         If you use the contact form we receive the name, email address and message you enter. We use them only to answer you and keep them only as long as needed for that. Please do not include sensitive personal data.
       </p>
       <h2>Analytics</h2>
-      <p>The site does not currently use analytics or tracking cookies. If that changes, this page will be updated first.</p>
+      <p>
+        We count tool-page opens by tool and day, and record the referring website's hostname when the browser provides one (otherwise it is marked "Direct / unknown"). Only the hostname is sent; full referrer URLs, paths and query strings are not stored. These are aggregate page views, not unique-visitor counts. We do not store IP addresses, browser fingerprints, visitor IDs or analytics cookies in this analytics database. The aggregate counts are stored server-side in Supabase so the site operator can see which tools people visit and where visits come from.
+      </p>
       <h2>Advertising</h2>
       {ADS.enabled ? (
         <p>

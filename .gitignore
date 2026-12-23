@@ -2,7 +2,10 @@ node_modules
 dist
 .env
 .env.local
+backend/.env
+frontend/.env
 .DS_Store
 playwright-report
 test-results
+.vercel
 *.log

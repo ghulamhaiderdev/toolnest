@@ -14,11 +14,13 @@ const Privacy = lazy(() => import('@/pages/Info').then((m) => ({ default: m.Priv
 const Terms = lazy(() => import('@/pages/Info').then((m) => ({ default: m.Terms })));
 const Disclaimer = lazy(() => import('@/pages/Info').then((m) => ({ default: m.Disclaimer })));
 const Region = lazy(() => import('@/pages/Region'));
+const Admin = lazy(() => import('@/pages/Admin'));
 
 export default function App() {
   return (
     <Suspense fallback={<Loading message="Loading ToolNest" />}>
       <Routes>
+        <Route path="admin" element={<Admin />} />
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="tools" element={<Tools />} />

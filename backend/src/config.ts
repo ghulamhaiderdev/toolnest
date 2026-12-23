@@ -9,6 +9,18 @@ const schema = z.object({
   SUPABASE_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional().or(z.literal('').transform(() => undefined)),
   GEMINI_API_KEY: z.string().min(10).optional().or(z.literal('').transform(() => undefined)),
+  ADMIN_USERNAME: z.string().min(1).max(100).optional().or(z.literal('').transform(() => undefined)),
+  ADMIN_PASSWORD: z.string().min(16).optional().or(z.literal('').transform(() => undefined)),
+  ADMIN_SESSION_SECRET: z.string().min(32).optional().or(z.literal('').transform(() => undefined)),
+}).superRefine((value, ctx) => {
+  const adminSettings = [value.ADMIN_PASSWORD, value.ADMIN_SESSION_SECRET];
+  if (adminSettings.some(Boolean) && !adminSettings.every(Boolean)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'ADMIN_PASSWORD and ADMIN_SESSION_SECRET must both be configured.',
+      path: ['ADMIN_PASSWORD'],
+    });
+  }
 });
 
 export type Config = {
@@ -19,6 +31,9 @@ export type Config = {
   supabaseUrl?: string;
   supabaseKey?: string;
   geminiApiKey?: string;
+  adminUsername: string;
+  adminPassword?: string;
+  adminSessionSecret?: string;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -36,5 +51,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     supabaseUrl: e.SUPABASE_URL,
     supabaseKey: e.SUPABASE_SERVICE_ROLE_KEY,
     geminiApiKey: e.GEMINI_API_KEY,
+    adminUsername: e.ADMIN_USERNAME ?? 'admin',
+    adminPassword: e.ADMIN_PASSWORD,
+    adminSessionSecret: e.ADMIN_SESSION_SECRET,
   };
 }

@@ -44,13 +44,14 @@ export function ToolPage({ tool, children }: { tool: ToolMeta; children: ReactNo
       </nav>
 
       <header className="max-w-3xl">
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-brand">{category?.name ?? 'ToolNest workbench'}</p>
         <h1 className="text-3xl font-extrabold text-ink sm:text-4xl">{tool.name}</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{tool.intro}</p>
       </header>
 
       <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(260px,.9fr)]">
-        <div className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">{children}</div>
-        <aside className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+        <div className="min-w-0 rounded-3xl border border-line/80 bg-surface/95 p-4 shadow-card sm:p-6">{children}</div>
+        <aside className="rounded-3xl border border-line/80 bg-surface/75 p-4 sm:p-5">
           <h2 className="font-bold text-ink">How to use</h2>
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-5 text-muted">{tool.howTo.map((step) => <li key={step}>{step}</li>)}</ol>
           <h2 className="mb-2 mt-5 font-bold text-ink">Limits</h2>
