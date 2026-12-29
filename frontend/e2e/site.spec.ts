@@ -4,6 +4,7 @@ test.describe('navigation and SEO basics', () => {
   test('home page lists the tools and links to a tool', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Less busywork');
+    await expect(page.getByRole('link', { name: 'System Information Checker' }).first()).toHaveAttribute('href', '/tools/system-information-checker');
     await page.getByRole('link', { name: 'JSON Formatter & Validator' }).first().click();
     await expect(page).toHaveURL(/\/tools\/json-formatter$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('JSON Formatter & Validator');
@@ -91,11 +92,10 @@ test.describe('tools work end to end', () => {
     expect(download.suggestedFilename()).toMatch(/^toolnest-system-info-\d{4}-\d{2}-\d{2}\.pdf$/);
   });
 
-  test('System Information Checker hides the explanatory warning notes', async ({ page }) => {
-    await page.goto('/tools/system-information-checker');
+  test('Tool pages hide the shared Limits notes', async ({ page }) => {
+    await page.goto('/tools/loan-mortgage-calculator');
     await expect(page.getByRole('heading', { name: 'How to use' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Limits' })).toHaveCount(0);
-    await expect(page.getByText('RAM is a coarse browser-provided estimate.')).toHaveCount(0);
   });
 
   test('salary tax: Rs 100,000 per month gives Rs 6,000 a year', async ({ page }) => {

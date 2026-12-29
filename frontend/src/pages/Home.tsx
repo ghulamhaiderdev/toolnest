@@ -22,7 +22,7 @@ export default function Home() {
     navigate(q.trim() ? `/tools?q=${encodeURIComponent(q.trim())}` : '/tools');
   };
 
-  const popular = ['json-formatter', 'image-compressor', 'pakistan-salary-tax-calculator']
+  const popular = ['system-information-checker', 'json-formatter', 'image-compressor']
     .map((slug) => getTool(slug)).filter((tool) => tool !== undefined);
 
   return (
@@ -140,7 +140,7 @@ export default function Home() {
         <div className="grid gap-4 md:grid-cols-3">
           {[
             ['Private by design', 'Image and PDF tools run on your device. Your files are not uploaded.', 'shield'],
-            ['Clear about limits', 'Examples, honest limitations and FAQs come with every tool.', 'info'],
+            ['Easy to follow', 'Examples and helpful FAQs make every tool easier to use.', 'info'],
             ['Built for real life', 'Regional context for Pakistan and Europe, without the clutter.', 'globe'],
           ].map(([title, body, icon]) => <div key={title} className="rounded-3xl border border-line/80 bg-surface/80 p-5"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sunken text-brand"><Icon name={icon} size={19} /></span><h3 className="mt-4 font-bold text-ink">{title}</h3><p className="mt-2 text-sm leading-6 text-muted">{body}</p></div>)}
         </div>

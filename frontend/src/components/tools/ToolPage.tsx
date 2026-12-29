@@ -54,12 +54,6 @@ export function ToolPage({ tool, children }: { tool: ToolMeta; children: ReactNo
         <aside className="rounded-3xl border border-line/80 bg-surface/75 p-4 sm:p-5">
           <h2 className="font-bold text-ink">How to use</h2>
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-5 text-muted">{tool.howTo.map((step) => <li key={step}>{step}</li>)}</ol>
-          {tool.limitations.length > 0 && (
-            <>
-              <h2 className="mb-2 mt-5 font-bold text-ink">Limits</h2>
-              <ul className="space-y-2 text-sm leading-5 text-muted">{tool.limitations.map((item) => <li key={item} className="flex gap-2"><Icon name="info" size={15} className="mt-0.5 shrink-0 text-brand" /><span>{item}</span></li>)}</ul>
-            </>
-          )}
           {tool.localOnly && <p className="mt-4 rounded-lg bg-ok-soft px-3 py-2 text-xs font-semibold text-ok"><Icon name="shield" size={14} className="mr-1 inline" />Runs in your browser. Nothing you enter is uploaded.</p>}
         </aside>
       </div>
