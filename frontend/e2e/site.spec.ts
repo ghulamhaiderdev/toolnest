@@ -10,6 +10,23 @@ test.describe('navigation and SEO basics', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('JSON Formatter & Validator');
   });
 
+  test('mobile home search stacks the action without horizontal overflow', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'mobile only');
+    await page.goto('/');
+    const layout = await page.evaluate(() => {
+      const input = document.querySelector('#home-search')?.getBoundingClientRect();
+      const button = document.querySelector('form[role="search"] button')?.getBoundingClientRect();
+      return {
+        inputBottom: input?.bottom ?? 0,
+        buttonTop: button?.top ?? 0,
+        viewportWidth: document.documentElement.clientWidth,
+        pageWidth: document.documentElement.scrollWidth,
+      };
+    });
+    expect(layout.buttonTop).toBeGreaterThanOrEqual(layout.inputBottom);
+    expect(layout.pageWidth).toBe(layout.viewportWidth);
+  });
+
   test('tool directory search filters tools', async ({ page }) => {
     await page.goto('/tools');
     await page.getByLabel('Search tools').fill('qr');

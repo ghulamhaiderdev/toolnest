@@ -44,7 +44,7 @@ export default function Home() {
             <p className="mt-5 max-w-lg text-base leading-7 text-white/65 sm:text-lg">
               A neat little workbench for everyday jobs. Fix a JSON file, resize a photo, estimate a tax bill—then get on with your day.
             </p>
-            <form onSubmit={submit} role="search" className="mt-7 flex max-w-xl gap-2 rounded-2xl border border-white/10 bg-white p-1.5 shadow-2xl">
+            <form onSubmit={submit} role="search" className="mt-7 flex max-w-xl flex-wrap gap-2 rounded-2xl border border-white/10 bg-white p-1.5 shadow-2xl sm:flex-nowrap">
               <label htmlFor="home-search" className="sr-only">Search tools</label>
               <Icon name="search" size={19} className="ml-3 shrink-0 self-center text-[#7c847a]" />
               <input
@@ -55,7 +55,7 @@ export default function Home() {
                 placeholder="What do you need to get done?"
                 className="h-12 min-w-0 flex-1 bg-transparent text-sm text-[#1b1f1b] outline-none placeholder:text-[#8f958c]"
               />
-              <button type="submit" className="flex h-12 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand transition hover:bg-brand-strong sm:px-5">
+              <button type="submit" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-on-brand transition hover:bg-brand-strong sm:w-auto sm:px-5">
                 Find a tool <Icon name="arrow" size={15} />
               </button>
             </form>
@@ -65,8 +65,8 @@ export default function Home() {
             </div>
           </div>
 
-          <aside className="relative mx-auto w-full max-w-md lg:ml-auto" aria-label="ToolNest workbench preview">
-            <div className="absolute -right-4 -top-5 rotate-6 rounded-xl bg-[#d6f36b] px-3 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-[#182016] shadow-lg">Your browser. Your files.</div>
+          <aside className="relative mx-auto w-full max-w-md pt-8 sm:pt-0 lg:ml-auto" aria-label="ToolNest workbench preview">
+            <div className="absolute right-0 top-0 rotate-6 rounded-xl bg-[#d6f36b] px-3 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-[#182016] shadow-lg sm:-right-4 sm:-top-5">Your browser. Your files.</div>
             <div className="rounded-[1.75rem] border border-white/15 bg-[#202820]/90 p-4 shadow-2xl backdrop-blur sm:p-5">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-white"><Icon name="json" size={17} /></span><span><span className="block text-xs font-bold">JSON Formatter</span><span className="block text-[10px] text-white/40">Developer · 01</span></span></div>
