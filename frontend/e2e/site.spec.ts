@@ -143,6 +143,20 @@ test.describe('tools work end to end', () => {
     await expect(page.getByRole('button', { name: 'Start color check' })).toBeEnabled();
   });
 
+  test('System Checker cards stay readable in a laptop-width layout', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/tools/system-information-checker');
+    const cardGrid = page.locator('.grid.items-stretch');
+    await expect(cardGrid.locator('article')).toHaveCount(5);
+    const columns = await cardGrid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+    expect(columns).toBe(2);
+    const widths = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth,
+    }));
+    expect(widths.page).toBe(widths.viewport);
+  });
+
   test('System Checker detects edge swipes and both center-cross strokes', async ({ page }) => {
     await page.goto('/tools/system-information-checker');
     await page.getByRole('button', { name: 'Start touch check' }).click();
@@ -175,6 +189,45 @@ test.describe('tools work end to end', () => {
       await expect(page.getByText(`✓ ${area}`, { exact: true })).toBeVisible();
     }
     await page.getByRole('button', { name: 'Exit test' }).click();
+  });
+
+  test('System Checker fullscreen camera switches between front and back and stops cleanly', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: {
+          getUserMedia: async (constraints: MediaStreamConstraints) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 32;
+            canvas.height = 24;
+            const track = canvas.captureStream(1).getVideoTracks()[0];
+            const requested = constraints.video as MediaTrackConstraints;
+            const facingConstraint = requested.facingMode;
+            const facingMode = typeof facingConstraint === 'string'
+              ? facingConstraint
+              : Array.isArray(facingConstraint)
+                ? facingConstraint[0]
+                : facingConstraint?.ideal;
+            const getSettings = track.getSettings.bind(track);
+            track.getSettings = () => ({ ...getSettings(), facingMode: String(facingMode) });
+            return new MediaStream([track]);
+          },
+        },
+      });
+    });
+    await page.goto('/tools/system-information-checker');
+    await page.getByRole('button', { name: 'Test front / back camera' }).click();
+    const cameraDialog = page.getByRole('dialog', { name: 'Fullscreen camera test' });
+    await expect(cameraDialog).toBeVisible();
+    await expect(cameraDialog.getByText('Camera test · Front camera')).toBeVisible();
+    await expect(cameraDialog.getByRole('button', { name: 'Front camera' })).toBeDisabled();
+    await cameraDialog.getByRole('button', { name: 'Back camera' }).click();
+    await expect(cameraDialog.getByText('Camera test · Back camera')).toBeVisible();
+    await cameraDialog.getByRole('button', { name: 'Front camera' }).click();
+    await expect(cameraDialog.getByText('Camera test · Front camera')).toBeVisible();
+    await cameraDialog.getByRole('button', { name: 'Exit camera test' }).click();
+    await expect(cameraDialog).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Test front / back camera' })).toBeEnabled();
   });
 
   test('Tool pages hide the shared Limits notes', async ({ page }) => {

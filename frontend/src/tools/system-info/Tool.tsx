@@ -18,6 +18,7 @@ const SCREEN_PATTERNS = [
   { name: 'Mid gray', color: '#808080' },
 ];
 type ScreenTestMode = 'colors' | 'touch' | null;
+type CameraFacingMode = 'user' | 'environment';
 type TouchProgress = { top: boolean; right: boolean; bottom: boolean; left: boolean; horizontal: boolean; vertical: boolean };
 
 function createTouchProgress(): TouchProgress {
@@ -138,12 +139,15 @@ function DeviceTests() {
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [cameraTestOpen, setCameraTestOpen] = useState(false);
+  const [cameraFacingMode, setCameraFacingMode] = useState<CameraFacingMode>('user');
   const [micStream, setMicStream] = useState<MediaStream | null>(null);
   const [micStarting, setMicStarting] = useState(false);
   const [micError, setMicError] = useState('');
   const [micLevel, setMicLevel] = useState(0);
   const [speakerError, setSpeakerError] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
+  const fullscreenVideoRef = useRef<HTMLVideoElement>(null);
   const micAnalyserRef = useRef<AnalyserNode | null>(null);
   const micContextRef = useRef<AudioContext | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
@@ -192,11 +196,19 @@ function DeviceTests() {
 
   useEffect(() => {
     const handleFullscreenChange = () => {
-      if (!document.fullscreenElement) setScreenTestMode(null);
+      if (!document.fullscreenElement) {
+        setScreenTestMode(null);
+        if (cameraTestOpen) {
+          cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+          cameraStreamRef.current = null;
+          setCameraStream(null);
+          setCameraTestOpen(false);
+        }
+      }
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, []);
+  }, [cameraTestOpen]);
 
   useEffect(() => {
     if (screenTestMode !== 'touch' || !touchCanvasRef.current) return;
@@ -257,6 +269,7 @@ function DeviceTests() {
 
   useEffect(() => {
     if (videoRef.current && cameraStream) videoRef.current.srcObject = cameraStream;
+    if (fullscreenVideoRef.current && cameraStream) fullscreenVideoRef.current.srcObject = cameraStream;
   }, [cameraStream]);
 
   useEffect(() => {
@@ -290,21 +303,41 @@ function DeviceTests() {
     };
   }, []);
 
-  const startCamera = async () => {
+  const startCamera = async (facingMode: CameraFacingMode = cameraFacingMode) => {
     setCameraStarting(true);
     setCameraError('');
+    setCameraTestOpen(true);
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      void document.documentElement.requestFullscreen().catch(() => {
+        if (mountedRef.current) setCameraError('Fullscreen is unavailable; camera preview will use the browser window.');
+      });
+    }
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser does not support camera access. Use HTTPS or localhost.');
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
+      setCameraStream(null);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facingMode } },
+        audio: false,
+      });
       if (!mountedRef.current) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
+      const actualFacingMode = stream.getVideoTracks()[0]?.getSettings().facingMode;
+      if (actualFacingMode && actualFacingMode !== facingMode) {
+        stream.getTracks().forEach((track) => track.stop());
+        throw new Error(`The requested ${facingMode === 'user' ? 'front' : 'back'} camera is not available on this device.`);
+      }
       cameraStreamRef.current = stream;
       setCameraStream(stream);
+      setCameraFacingMode(facingMode);
     } catch (error) {
       if (!mountedRef.current) return;
       setCameraError(error instanceof Error ? `Camera unavailable: ${error.message}` : 'Camera permission was denied or no camera is available.');
+      setCameraTestOpen(false);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => setCameraError('Camera unavailable. Press Escape to leave fullscreen.'));
     } finally {
       if (mountedRef.current) setCameraStarting(false);
     }
@@ -313,6 +346,8 @@ function DeviceTests() {
     cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
     cameraStreamRef.current = null;
     setCameraStream(null);
+    setCameraTestOpen(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => setCameraError('Press Escape to leave fullscreen.'));
   };
   const startMicrophone = async () => {
     setMicStarting(true);
@@ -359,7 +394,7 @@ function DeviceTests() {
     micContextRef.current = null;
     if (context && context.state !== 'closed') void context.close();
   };
-  const testSpeaker = async () => {
+  const testSpeaker = async (volume: 'low' | 'high') => {
     setSpeakerError('');
     let context: AudioContext | undefined;
     try {
@@ -369,13 +404,14 @@ function DeviceTests() {
       const gain = context.createGain();
       const notes = [523.25, 659.25, 783.99, 659.25];
       const startAt = context.currentTime + 0.02;
+      const peakGain = volume === 'low' ? 0.035 : 0.1;
       gain.gain.setValueAtTime(0, context.currentTime);
       notes.forEach((frequency, index) => {
         const noteStart = startAt + index * 0.22;
         oscillator.frequency.setValueAtTime(frequency, noteStart);
         gain.gain.setValueAtTime(0, noteStart);
-        gain.gain.linearRampToValueAtTime(0.08, noteStart + 0.025);
-        gain.gain.setValueAtTime(0.08, noteStart + 0.16);
+        gain.gain.linearRampToValueAtTime(peakGain, noteStart + 0.025);
+        gain.gain.setValueAtTime(peakGain, noteStart + 0.16);
         gain.gain.linearRampToValueAtTime(0, noteStart + 0.21);
       });
       oscillator.connect(gain).connect(context.destination);
@@ -398,7 +434,7 @@ function DeviceTests() {
         <Icon name="shield" size={14} /> Private by default
       </span>
     </div>
-    <div className="grid items-stretch gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-3">
+    <div className="grid items-stretch gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-4">
       <DeviceTestCard
         icon="display"
         iconClassName="bg-brand-soft text-brand"
@@ -409,7 +445,7 @@ function DeviceTests() {
         artworkClassName="bg-brand-soft/40"
         artwork={<div className="flex w-full gap-1.5">{SCREEN_PATTERNS.map((pattern) => <span key={pattern.name} title={pattern.name} className="h-3 flex-1 rounded-full border border-black/10" style={{ backgroundColor: pattern.color }} />)}</div>}
       >
-        <Button variant="primary" className="w-full" onClick={() => startScreenTest('colors')} disabled={screenTestMode !== null}>Start color check</Button>
+        <Button variant="primary" className="w-full" onClick={() => startScreenTest('colors')} disabled={screenTestMode !== null || cameraTestOpen}>Start color check</Button>
       </DeviceTestCard>
       <DeviceTestCard
         icon="touch"
@@ -421,7 +457,7 @@ function DeviceTests() {
         artworkClassName="bg-accent/10 text-ink"
         artwork={<svg viewBox="0 0 180 42" className="h-8 w-full" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="8" y="4" width="164" height="34" rx="5" strokeDasharray="4 4" /><path d="M8 21h164M90 4v34" /><circle cx="8" cy="4" r="2" fill="currentColor" /><circle cx="172" cy="4" r="2" fill="currentColor" /><circle cx="8" cy="38" r="2" fill="currentColor" /><circle cx="172" cy="38" r="2" fill="currentColor" /></svg>}
       >
-        <Button variant="primary" className="w-full" onClick={() => startScreenTest('touch')} disabled={screenTestMode !== null}>Start touch check</Button>
+        <Button variant="primary" className="w-full" onClick={() => startScreenTest('touch')} disabled={screenTestMode !== null || cameraTestOpen}>Start touch check</Button>
       </DeviceTestCard>
       <DeviceTestCard
         icon="microphone"
@@ -443,7 +479,7 @@ function DeviceTests() {
         iconClassName="bg-sunken text-brand"
         category="04 · CAMERA"
         title="Camera"
-        badge={cameraStream ? 'Preview live' : 'Permission needed'}
+        badge={cameraStarting ? 'Starting…' : cameraStream ? `${cameraFacingMode === 'user' ? 'Front' : 'Back'} live` : 'Permission needed'}
         description="Preview stays on this device. Nothing is recorded or uploaded."
         artworkClassName="bg-sunken/70"
         artwork={cameraStream
@@ -451,8 +487,8 @@ function DeviceTests() {
           : <div className="flex items-center gap-2 text-xs font-medium text-muted"><Icon name="camera" size={15} />Your camera preview will appear here</div>}
       >
         {cameraStream
-          ? <Button variant="secondary" className="w-full" onClick={stopCamera}>Stop camera</Button>
-          : <Button variant="primary" className="w-full" onClick={() => { void startCamera(); }} disabled={cameraStarting}>{cameraStarting ? 'Starting camera…' : 'Test camera'}</Button>}
+          ? <Button variant="secondary" className="w-full" onClick={stopCamera}>Exit camera test</Button>
+          : <Button variant="primary" className="w-full" onClick={() => { void startCamera('user'); }} disabled={cameraStarting || screenTestMode !== null}>{cameraStarting ? 'Starting camera…' : 'Test front / back camera'}</Button>}
         {cameraError && <p className="mt-2 text-sm text-danger" role="alert">{cameraError}</p>}
       </DeviceTestCard>
       <DeviceTestCard
@@ -461,14 +497,38 @@ function DeviceTests() {
         category="05 · OUTPUT"
         title="Speaker / headphones"
         badge="4-note chime"
-        description="Play a quiet sound effect to check audio output. Lower volume first."
+        description="Compare two short chimes. Start low; raise device volume carefully before trying high."
         artworkClassName="bg-warn-soft/40 text-warn"
         artwork={<div className="flex w-full items-center justify-between gap-3"><span className="text-xs font-medium">Audio output</span><div className="flex h-7 items-center gap-1">{[10, 17, 24, 14, 20, 11].map((height, index) => <span key={index} className="w-1 rounded-full bg-current opacity-70" style={{ height }} />)}</div></div>}
       >
-        <Button variant="primary" className="w-full" onClick={() => { void testSpeaker(); }}><Icon name="speaker" size={16} />Play speaker sound</Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="secondary" className="w-full px-2 text-xs sm:text-sm" onClick={() => { void testSpeaker('low'); }}><Icon name="speaker" size={15} />Low sound</Button>
+          <Button variant="primary" className="w-full px-2 text-xs sm:text-sm" onClick={() => { void testSpeaker('high'); }}><Icon name="speaker" size={15} />Higher sound</Button>
+        </div>
         {speakerError && <p className="mt-2 text-sm text-danger" role="alert">{speakerError}</p>}
       </DeviceTestCard>
     </div>
+    {cameraTestOpen && <div className="fixed inset-0 z-[110] flex flex-col bg-[#101210] text-white" role="dialog" aria-modal="true" aria-label="Fullscreen camera test">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 bg-black/70 p-3 sm:px-5">
+        <div>
+          <p className="text-sm font-bold">Camera test · {cameraFacingMode === 'user' ? 'Front camera' : 'Back camera'}</p>
+          <p className="text-xs text-white/70">Live preview stays on your device. Nothing is recorded or uploaded.</p>
+        </div>
+        <Button variant="secondary" className="min-h-10 px-4" onClick={stopCamera}>Exit camera test</Button>
+      </header>
+      <div className="flex min-h-0 flex-1 items-center justify-center p-3 sm:p-6">
+        {cameraStream
+          ? <video ref={fullscreenVideoRef} autoPlay muted playsInline aria-label={`${cameraFacingMode === 'user' ? 'Front' : 'Back'} camera fullscreen preview`} className="h-full max-h-[75dvh] w-full rounded-2xl bg-black object-contain" />
+          : <div className="flex flex-col items-center gap-3 text-center text-sm text-white/75"><Icon name="camera" size={36} />{cameraStarting ? 'Waiting for camera permission…' : cameraError || 'Camera preview is unavailable.'}</div>}
+      </div>
+      <footer className="space-y-3 border-t border-white/15 bg-black/70 p-3 sm:px-5">
+        <p className="text-center text-xs text-white/70">Check both available cameras. If this device has no rear camera, its browser may report that the back camera is unavailable.</p>
+        <div className="mx-auto grid w-full max-w-md grid-cols-2 gap-2">
+          <Button variant={cameraFacingMode === 'user' ? 'primary' : 'secondary'} className="w-full" disabled={cameraStarting || cameraFacingMode === 'user'} onClick={() => { void startCamera('user'); }}>Front camera</Button>
+          <Button variant={cameraFacingMode === 'environment' ? 'primary' : 'secondary'} className="w-full" disabled={cameraStarting || cameraFacingMode === 'environment'} onClick={() => { void startCamera('environment'); }}>Back camera</Button>
+        </div>
+      </footer>
+    </div>}
     {screenTestMode && <div className="fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden p-2 text-white sm:p-3" style={{ backgroundColor: screenTestMode === 'colors' ? SCREEN_PATTERNS[patternIndex].color : '#101210' }}>
       {screenTestMode === 'touch' && <canvas
         ref={touchCanvasRef}
