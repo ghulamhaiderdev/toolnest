@@ -131,6 +131,18 @@ test.describe('tools work end to end', () => {
     expect(download.suggestedFilename()).toMatch(/^toolnest-system-info-\d{4}-\d{2}-\d{2}\.pdf$/);
   });
 
+  test('System Checker cycles through all screen colors and exits on request', async ({ page }) => {
+    await page.goto('/tools/system-information-checker');
+    const patterns = ['White', 'Black', 'Red', 'Green', 'Blue', 'Cyan', 'Magenta', 'Yellow', 'Mid gray'];
+    await page.getByRole('button', { name: 'Start color check' }).click();
+    for (const [index, pattern] of patterns.entries()) {
+      await expect(page.getByText(new RegExp(`${pattern} · \\d+s left`))).toBeVisible();
+      if (index < patterns.length - 1) await page.getByRole('button', { name: 'Next' }).click();
+    }
+    await page.getByRole('button', { name: 'Exit test' }).click();
+    await expect(page.getByRole('button', { name: 'Start color check' })).toBeEnabled();
+  });
+
   test('Tool pages hide the shared Limits notes', async ({ page }) => {
     await page.goto('/tools/loan-mortgage-calculator');
     await expect(page.getByRole('heading', { name: 'How to use' })).toBeVisible();
