@@ -118,10 +118,10 @@ export function Privacy() {
       <p>The HD Background Remover downloads its AI model from Hugging Face on first use (about 42 MB). The selected photo is processed in your browser and is not uploaded. Your browser requests the model files from Hugging Face, which may receive standard connection information such as your IP address.</p>
       <h2>What the site stores in your browser</h2>
       <ul>
-        <li>Your light or dark theme choice (local storage, key "toolnest-theme").</li>
-        <li>Your advertising choice, only if ads are switched on (local storage, key "toolnest-ads-consent-v1").</li>
+        <li>Your light or dark theme choice (a first-party cookie named "toolnest-theme", kept for one year).</li>
+        <li>Your advertising choice, only if ads are switched on (a first-party cookie named "toolnest-ads-consent-v1", kept for one year). Ads load only if you accept.</li>
       </ul>
-      <p>These are not used to track you and are not sent anywhere. You can clear them in your browser settings.</p>
+      <p>These preference cookies use SameSite=Lax. They are not used to track you. Older saved choices are moved from local storage when you next visit; you can clear the cookies in your browser settings.</p>
       <h2>Server logs</h2>
       <p>
         Our web host may keep standard access logs (for example IP address, page requested, time and browser type) for security and to run the service. We do not combine them with other data to identify you.

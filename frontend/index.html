@@ -10,7 +10,8 @@
     <script>
       (function () {
         try {
-          var t = localStorage.getItem('toolnest-theme');
+          var cookie = document.cookie.split(';').map(function (item) { return item.trim(); }).find(function (item) { return item.indexOf('toolnest-theme=') === 0; });
+          var t = cookie ? cookie.slice('toolnest-theme='.length) : localStorage.getItem('toolnest-theme');
           var dark = t === 'dark' || ((t === null || t === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (dark) document.documentElement.classList.add('dark');
         } catch (e) {}

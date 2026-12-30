@@ -1,6 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('navigation and SEO basics', () => {
+  test('theme choice is saved in a first-party cookie across reloads', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect.poll(() => page.evaluate(() => document.cookie.split('; ').includes('toolnest-theme=dark'))).toBe(true);
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
+    await page.context().clearCookies();
+  });
+
   test('startup loader stays visible while CSS loads, then clears', async ({ page }) => {
     await page.route('**/*.css', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 500));

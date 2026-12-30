@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
+import { readPreferenceCookie, writePreferenceCookie } from './preferenceCookies';
 
 export type ThemeChoice = 'light' | 'dark' | 'system';
 const KEY = 'toolnest-theme';
 
 function readChoice(): ThemeChoice {
+  const cookieChoice = readPreferenceCookie(KEY);
+  if (cookieChoice === 'light' || cookieChoice === 'dark' || cookieChoice === 'system') return cookieChoice;
   try {
     const v = localStorage.getItem(KEY);
-    return v === 'light' || v === 'dark' ? v : 'light';
+    if (v === 'light' || v === 'dark' || v === 'system') {
+      if (writePreferenceCookie(KEY, v)) localStorage.removeItem(KEY);
+      return v;
+    }
   } catch {
-    return 'light';
+    // Browser storage may be disabled; use the default theme for this visit.
   }
+  return 'light';
 }
 
 function apply(choice: ThemeChoice) {
@@ -36,10 +43,12 @@ export function useTheme(): { choice: ThemeChoice; isDark: boolean; toggle: () =
 
   const toggle = useCallback(() => {
     const next: ThemeChoice = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {
-      /* storage may be blocked; the theme still changes for this visit */
+    if (!writePreferenceCookie(KEY, next)) {
+      try {
+        localStorage.setItem(KEY, next);
+      } catch {
+        console.warn('Could not save the theme preference because browser storage is unavailable.');
+      }
     }
     setChoice(next);
   }, []);
