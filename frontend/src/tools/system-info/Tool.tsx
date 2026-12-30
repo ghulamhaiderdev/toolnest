@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { Alert, CopyButton } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -44,6 +44,41 @@ function drawTouchGuides(canvas: HTMLCanvasElement) {
   context.lineTo(bounds.width / 2, bounds.height - 22);
   context.stroke();
   context.setLineDash([]);
+}
+
+type DeviceTestCardProps = {
+  icon: string;
+  iconClassName: string;
+  category: string;
+  title: string;
+  badge: string;
+  description: string;
+  artwork: ReactNode;
+  artworkClassName: string;
+  children: ReactNode;
+};
+
+function DeviceTestCard({ icon, iconClassName, category, title, badge, description, artwork, artworkClassName, children }: DeviceTestCardProps) {
+  return (
+    <article className="group flex min-w-0 flex-col gap-3.5 rounded-2xl border border-line bg-gradient-to-br from-surface via-surface to-sunken/60 p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-card sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${iconClassName}`}>
+          <Icon name={icon} size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{category}</p>
+          <h3 className="mt-0.5 break-words font-bold leading-5 text-ink">{title}</h3>
+          <span className="mt-2 inline-flex max-w-full rounded-full border border-line bg-surface px-2 py-1 text-[9px] font-bold uppercase leading-3 tracking-wide text-muted sm:hidden">{badge}</span>
+        </div>
+        <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-line bg-surface px-2 py-1 text-center text-[9px] font-bold uppercase leading-3 tracking-wide text-muted sm:inline-flex">{badge}</span>
+      </div>
+      <p className="min-h-10 text-sm leading-5 text-muted">{description}</p>
+      <div aria-hidden="true" className={`flex min-h-12 items-center justify-center overflow-hidden rounded-xl px-3 py-2 ${artworkClassName}`}>
+        {artwork}
+      </div>
+      <div className="mt-auto">{children}</div>
+    </article>
+  );
 }
 
 type ExtendedNavigator = Navigator & {
@@ -363,64 +398,76 @@ function DeviceTests() {
         <Icon name="shield" size={14} /> Private by default
       </span>
     </div>
-    <div className="grid gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-3">
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="display" size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Screen colors</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">30 sec · fullscreen</span></div>
-            <p className="mt-1 text-sm leading-5 text-muted">Check nine colors for stuck pixels. This visual test does not diagnose or repair hardware.</p>
-          </div>
-        </div>
-        <Button variant="primary" className="mt-auto w-full" onClick={() => startScreenTest('colors')} disabled={screenTestMode !== null}>Start color check</Button>
-      </div>
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="touch" size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Touch screen</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">6 touch zones</span></div>
-            <p className="mt-1 text-sm leading-5 text-muted">Swipe all four edges, then trace the horizontal and vertical center lines.</p>
-          </div>
-        </div>
-        <Button variant="primary" className="mt-auto w-full" onClick={() => startScreenTest('touch')} disabled={screenTestMode !== null}>Start touch check</Button>
-      </div>
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="microphone" size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Microphone</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">Live input</span></div>
-            <p className="mt-1 text-sm leading-5 text-muted">Speak to see the input meter. Audio is not recorded or uploaded.</p>
-          </div>
-        </div>
+    <div className="grid items-stretch gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-3">
+      <DeviceTestCard
+        icon="display"
+        iconClassName="bg-brand-soft text-brand"
+        category="01 · DISPLAY"
+        title="Screen colors"
+        badge="30 sec · fullscreen"
+        description="Check nine colors for stuck pixels. This visual test does not diagnose or repair hardware."
+        artworkClassName="bg-brand-soft/40"
+        artwork={<div className="flex w-full gap-1.5">{SCREEN_PATTERNS.map((pattern) => <span key={pattern.name} title={pattern.name} className="h-3 flex-1 rounded-full border border-black/10" style={{ backgroundColor: pattern.color }} />)}</div>}
+      >
+        <Button variant="primary" className="w-full" onClick={() => startScreenTest('colors')} disabled={screenTestMode !== null}>Start color check</Button>
+      </DeviceTestCard>
+      <DeviceTestCard
+        icon="touch"
+        iconClassName="bg-accent/25 text-ink"
+        category="02 · TOUCH"
+        title="Touch screen"
+        badge="6 touch zones"
+        description="Swipe all four edges, then trace the horizontal and vertical center lines."
+        artworkClassName="bg-accent/10 text-ink"
+        artwork={<svg viewBox="0 0 180 42" className="h-8 w-full" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="8" y="4" width="164" height="34" rx="5" strokeDasharray="4 4" /><path d="M8 21h164M90 4v34" /><circle cx="8" cy="4" r="2" fill="currentColor" /><circle cx="172" cy="4" r="2" fill="currentColor" /><circle cx="8" cy="38" r="2" fill="currentColor" /><circle cx="172" cy="38" r="2" fill="currentColor" /></svg>}
+      >
+        <Button variant="primary" className="w-full" onClick={() => startScreenTest('touch')} disabled={screenTestMode !== null}>Start touch check</Button>
+      </DeviceTestCard>
+      <DeviceTestCard
+        icon="microphone"
+        iconClassName="bg-ok-soft text-ok"
+        category="03 · INPUT"
+        title="Microphone"
+        badge={micStream ? 'Listening' : 'Permission needed'}
+        description="Speak to see the input meter. Audio is not recorded or uploaded."
+        artworkClassName="bg-ok-soft/40"
+        artwork={<div className="flex w-full items-center justify-between gap-3"><span className="text-xs font-medium text-ok">{micStream ? 'Input signal' : 'Ready to listen'}</span><div className="flex h-7 items-center gap-1">{[8, 14, 20, 12, 24, 16, 9, 18, 11, 22, 13, 7].map((height, index) => <span key={index} className={`w-1 rounded-full ${micStream ? 'bg-ok' : 'bg-ok/35'}`} style={{ height }} />)}</div></div>}
+      >
         {micStream
-          ? <div className="mt-auto space-y-2"><div className="h-2.5 overflow-hidden rounded-full bg-line" role="meter" aria-label="Microphone input level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={micLevel}><div className="h-full rounded-full bg-ok transition-[width]" style={{ width: `${micLevel}%` }} /></div><div className="flex items-center justify-between text-xs"><p className="font-medium text-ok" aria-live="polite">Input level: {micLevel}%</p><Button variant="secondary" className="min-h-9 px-3" onClick={stopMicrophone}>Stop test</Button></div></div>
-          : <Button variant="primary" className="mt-auto w-full" onClick={() => { void startMicrophone(); }} disabled={micStarting}>{micStarting ? 'Starting microphone…' : 'Test microphone'}</Button>}
-        {micError && <p className="text-sm text-danger" role="alert">{micError}</p>}
-      </div>
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="camera" size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Camera</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">Local preview</span></div>
-            <p className="mt-1 text-sm leading-5 text-muted">Preview stays on this device. Nothing is recorded or uploaded.</p>
-          </div>
-        </div>
+          ? <div className="space-y-2"><div className="h-2.5 overflow-hidden rounded-full bg-line" role="meter" aria-label="Microphone input level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={micLevel}><div className="h-full rounded-full bg-ok transition-[width]" style={{ width: `${micLevel}%` }} /></div><div className="flex items-center justify-between text-xs"><p className="font-medium text-ok" aria-live="polite">Input level: {micLevel}%</p><Button variant="secondary" className="min-h-9 px-3" onClick={stopMicrophone}>Stop test</Button></div></div>
+          : <Button variant="primary" className="w-full" onClick={() => { void startMicrophone(); }} disabled={micStarting}>{micStarting ? 'Starting microphone…' : 'Test microphone'}</Button>}
+        {micError && <p className="mt-2 text-sm text-danger" role="alert">{micError}</p>}
+      </DeviceTestCard>
+      <DeviceTestCard
+        icon="camera"
+        iconClassName="bg-sunken text-brand"
+        category="04 · CAMERA"
+        title="Camera"
+        badge={cameraStream ? 'Preview live' : 'Permission needed'}
+        description="Preview stays on this device. Nothing is recorded or uploaded."
+        artworkClassName="bg-sunken/70"
+        artwork={cameraStream
+          ? <video ref={videoRef} autoPlay muted playsInline aria-label="Local camera preview" className="aspect-[3/1] w-full rounded-lg bg-black object-contain" />
+          : <div className="flex items-center gap-2 text-xs font-medium text-muted"><Icon name="camera" size={15} />Your camera preview will appear here</div>}
+      >
         {cameraStream
-          ? <div className="mt-auto space-y-2"><video ref={videoRef} autoPlay muted playsInline className="aspect-video max-h-56 w-full rounded-xl border border-line bg-black object-contain" /><Button variant="secondary" className="w-full" onClick={stopCamera}>Stop camera</Button></div>
-          : <Button variant="primary" className="mt-auto w-full" onClick={() => { void startCamera(); }} disabled={cameraStarting}>{cameraStarting ? 'Starting camera…' : 'Test camera'}</Button>}
-        {cameraError && <p className="text-sm text-danger" role="alert">{cameraError}</p>}
-      </div>
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="speaker" size={19} /></span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Speaker / headphones</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">Short chime</span></div>
-            <p className="mt-1 text-sm leading-5 text-muted">Play a quiet sound effect to check audio output. Lower volume first.</p>
-          </div>
-        </div>
-        <Button variant="primary" className="mt-auto w-full" onClick={() => { void testSpeaker(); }}><Icon name="speaker" size={16} />Play speaker sound</Button>
-        {speakerError && <p className="text-sm text-danger" role="alert">{speakerError}</p>}
-      </div>
+          ? <Button variant="secondary" className="w-full" onClick={stopCamera}>Stop camera</Button>
+          : <Button variant="primary" className="w-full" onClick={() => { void startCamera(); }} disabled={cameraStarting}>{cameraStarting ? 'Starting camera…' : 'Test camera'}</Button>}
+        {cameraError && <p className="mt-2 text-sm text-danger" role="alert">{cameraError}</p>}
+      </DeviceTestCard>
+      <DeviceTestCard
+        icon="speaker"
+        iconClassName="bg-warn-soft text-warn"
+        category="05 · OUTPUT"
+        title="Speaker / headphones"
+        badge="4-note chime"
+        description="Play a quiet sound effect to check audio output. Lower volume first."
+        artworkClassName="bg-warn-soft/40 text-warn"
+        artwork={<div className="flex w-full items-center justify-between gap-3"><span className="text-xs font-medium">Audio output</span><div className="flex h-7 items-center gap-1">{[10, 17, 24, 14, 20, 11].map((height, index) => <span key={index} className="w-1 rounded-full bg-current opacity-70" style={{ height }} />)}</div></div>}
+      >
+        <Button variant="primary" className="w-full" onClick={() => { void testSpeaker(); }}><Icon name="speaker" size={16} />Play speaker sound</Button>
+        {speakerError && <p className="mt-2 text-sm text-danger" role="alert">{speakerError}</p>}
+      </DeviceTestCard>
     </div>
     {screenTestMode && <div className="fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden p-2 text-white sm:p-3" style={{ backgroundColor: screenTestMode === 'colors' ? SCREEN_PATTERNS[patternIndex].color : '#101210' }}>
       {screenTestMode === 'touch' && <canvas
