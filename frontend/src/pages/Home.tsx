@@ -97,13 +97,13 @@ export default function Home() {
           <span className="text-xs font-semibold text-muted">PKR to EUR · one workbench</span>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          <Link to="/pakistan" className="group relative overflow-hidden rounded-3xl border border-line/80 bg-surface/90 p-6 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-card">
+          <Link to="/pakistan" className="interactive-card group relative rounded-3xl border border-line/80 bg-surface/90 p-6 hover:border-brand/40 hover:shadow-card">
             <span className="absolute -right-4 -top-8 text-8xl font-black tracking-tighter text-brand/[0.07]" aria-hidden="true">PK</span>
             <span className="relative text-xs font-bold uppercase tracking-[0.16em] text-brand">Pakistan</span><h3 className="relative mt-2 text-xl font-extrabold text-ink">Tools with local context</h3>
             <p className="relative mt-2 max-w-md text-sm leading-6 text-muted">PKR salary tax estimates, electricity bills, Urdu-friendly text tools and practical file utilities.</p>
             <span className="relative mt-4 inline-flex items-center gap-2 text-sm font-bold text-brand">Explore Pakistan tools <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-1" /></span>
           </Link>
-          <Link to="/europe" className="group relative overflow-hidden rounded-3xl border border-line/80 bg-surface/90 p-6 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-card">
+          <Link to="/europe" className="interactive-card group relative rounded-3xl border border-line/80 bg-surface/90 p-6 hover:border-brand/40 hover:shadow-card">
             <span className="absolute -right-3 -top-8 text-8xl font-black tracking-tighter text-[#9fc843]/[0.13]" aria-hidden="true">EU</span>
             <span className="relative text-xs font-bold uppercase tracking-[0.16em] text-brand">Europe</span><h3 className="relative mt-2 text-xl font-extrabold text-ink">Useful across borders</h3>
             <p className="relative mt-2 max-w-md text-sm leading-6 text-muted">EU VAT estimates, cross-border invoice drafts and private document tools that run on your device.</p>
@@ -115,10 +115,10 @@ export default function Home() {
       <section className="pt-12 sm:pt-16" aria-labelledby="cats-h">
         <div className="mb-5"><p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">Pick your corner</p><h2 id="cats-h" className="mt-2 text-2xl font-extrabold text-ink sm:text-3xl">Five ways to get unstuck.</h2></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {CATEGORIES.map((category, index) => <Link key={category.id} to={`/category/${category.id}`} className="group flex min-h-[112px] items-center gap-3 rounded-2xl border border-line/80 bg-surface/85 px-4 py-4 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-card">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-soft text-brand transition-transform group-hover:rotate-[-5deg]"><Icon name={CATEGORY_ICON[category.id] ?? 'info'} size={20} /></span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-ink">{category.name}</span><span className="mt-1 block text-xs text-muted">{getToolsByCategory(category.id).length} useful tools</span></span>
-            <span className="self-start font-mono text-[10px] text-muted/70">0{index + 1}</span>
+          {CATEGORIES.map((category, index) => <Link key={category.id} to={`/category/${category.id}`} className="interactive-card group flex min-h-[112px] items-center gap-3 rounded-2xl border border-line/80 bg-surface/85 px-4 py-4 hover:border-brand/40 hover:shadow-card">
+            <span className="relative z-10 flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-soft text-brand transition-all duration-200 group-hover:rotate-[-5deg] group-hover:bg-brand group-hover:text-on-brand"><Icon name={CATEGORY_ICON[category.id] ?? 'info'} size={20} /></span>
+            <span className="relative z-10 min-w-0 flex-1"><span className="block text-sm font-bold text-ink">{category.name}</span><span className="mt-1 block text-xs text-muted">{getToolsByCategory(category.id).length} useful tools</span></span>
+            <span className="relative z-10 self-start font-mono text-[10px] text-muted/70">0{index + 1}</span>
           </Link>)}
         </div>
       </section>
@@ -142,7 +142,7 @@ export default function Home() {
             ['Private by design', 'Image and PDF tools run on your device. Your files are not uploaded.', 'shield'],
             ['Easy to follow', 'Examples and helpful FAQs make every tool easier to use.', 'info'],
             ['Built for real life', 'Regional context for Pakistan and Europe, without the clutter.', 'globe'],
-          ].map(([title, body, icon]) => <div key={title} className="rounded-3xl border border-line/80 bg-surface/80 p-5"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sunken text-brand"><Icon name={icon} size={19} /></span><h3 className="mt-4 font-bold text-ink">{title}</h3><p className="mt-2 text-sm leading-6 text-muted">{body}</p></div>)}
+          ].map(([title, body, icon]) => <div key={title} className="interactive-card rounded-3xl border border-line/80 bg-surface/80 p-5 hover:border-brand/40 hover:shadow-card"><span className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-sunken text-brand"><Icon name={icon} size={19} /></span><h3 className="relative z-10 mt-4 font-bold text-ink">{title}</h3><p className="relative z-10 mt-2 text-sm leading-6 text-muted">{body}</p></div>)}
         </div>
       </section>
     </div>
