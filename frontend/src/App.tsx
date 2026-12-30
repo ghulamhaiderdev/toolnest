@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import Home from '@/pages/Home';
@@ -17,6 +17,10 @@ const Region = lazy(() => import('@/pages/Region'));
 const Admin = lazy(() => import('@/pages/Admin'));
 
 export default function App() {
+  useEffect(() => {
+    document.getElementById('app-loader')?.remove();
+  }, []);
+
   return (
     <Suspense fallback={<Loading message="Loading ToolNest" />}>
       <Routes>

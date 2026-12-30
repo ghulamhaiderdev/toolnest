@@ -1,6 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('navigation and SEO basics', () => {
+  test('startup loader stays visible while CSS loads, then clears', async ({ page }) => {
+    await page.route('**/*.css', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.continue();
+    });
+
+    const navigation = page.goto('/');
+    await expect(page.locator('#app-loader')).toBeVisible();
+    await navigation;
+    await expect(page.locator('#app-loader')).toHaveCount(0);
+  });
+
   test('home page lists the tools and links to a tool', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Less busywork');
