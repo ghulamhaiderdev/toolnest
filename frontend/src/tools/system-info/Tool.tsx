@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Alert, CopyButton } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -16,6 +17,35 @@ const SCREEN_PATTERNS = [
   { name: 'Yellow', color: '#ffff00' },
   { name: 'Mid gray', color: '#808080' },
 ];
+type ScreenTestMode = 'colors' | 'touch' | null;
+type TouchProgress = { top: boolean; right: boolean; bottom: boolean; left: boolean; horizontal: boolean; vertical: boolean };
+
+function createTouchProgress(): TouchProgress {
+  return { top: false, right: false, bottom: false, left: false, horizontal: false, vertical: false };
+}
+
+function drawTouchGuides(canvas: HTMLCanvasElement) {
+  const bounds = canvas.getBoundingClientRect();
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = Math.round(bounds.width * scale);
+  canvas.height = Math.round(bounds.height * scale);
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.setTransform(scale, 0, 0, scale, 0, 0);
+  context.clearRect(0, 0, bounds.width, bounds.height);
+  context.strokeStyle = '#4b514a';
+  context.lineWidth = 1;
+  context.setLineDash([8, 8]);
+  context.strokeRect(22, 22, bounds.width - 44, bounds.height - 44);
+  context.beginPath();
+  context.moveTo(22, bounds.height / 2);
+  context.lineTo(bounds.width - 22, bounds.height / 2);
+  context.moveTo(bounds.width / 2, 22);
+  context.lineTo(bounds.width / 2, bounds.height - 22);
+  context.stroke();
+  context.setLineDash([]);
+}
+
 type ExtendedNavigator = Navigator & {
   deviceMemory?: number;
   hardwareConcurrency?: number;
@@ -65,9 +95,11 @@ function getSystemInfo(): InfoRow[] {
 }
 
 function DeviceTests() {
-  const [screenTest, setScreenTest] = useState(false);
+  const [screenTestMode, setScreenTestMode] = useState<ScreenTestMode>(null);
   const [patternIndex, setPatternIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(30);
+  const [fullscreenError, setFullscreenError] = useState('');
+  const [touchProgress, setTouchProgress] = useState<TouchProgress>(createTouchProgress);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [cameraStarting, setCameraStarting] = useState(false);
   const [cameraError, setCameraError] = useState('');
@@ -82,23 +114,111 @@ function DeviceTests() {
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
   const mountedRef = useRef(true);
+  const touchCanvasRef = useRef<HTMLCanvasElement>(null);
+  const touchGestureRef = useRef<{ minX: number; maxX: number; minY: number; maxY: number } | null>(null);
+
+  const stopScreenTest = useCallback(() => {
+    setScreenTestMode(null);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => setFullscreenError('Could not exit fullscreen. Press Escape to return to the page.'));
+  }, []);
+  const startScreenTest = (mode: Exclude<ScreenTestMode, null>) => {
+    setFullscreenError('');
+    setSecondsLeft(mode === 'colors' ? 30 : 60);
+    setPatternIndex(0);
+    setTouchProgress(createTouchProgress());
+    setScreenTestMode(mode);
+    if (document.fullscreenElement) return;
+    if (!document.documentElement.requestFullscreen) {
+      setFullscreenError('Fullscreen is not supported here; the test will run in the browser view.');
+      return;
+    }
+    void document.documentElement.requestFullscreen().catch(() => {
+      setFullscreenError('Fullscreen was blocked; the test will run in the browser view.');
+    });
+  };
 
   useEffect(() => {
-    if (!screenTest) return;
+    if (!screenTestMode) return;
     let elapsed = 0;
+    const duration = screenTestMode === 'colors' ? 30 : 60;
     const timer = window.setInterval(() => {
       elapsed += 1;
-      if (elapsed >= 30) {
+      if (elapsed >= duration) {
         window.clearInterval(timer);
-        setScreenTest(false);
+        stopScreenTest();
         setSecondsLeft(0);
         return;
       }
-      setSecondsLeft(30 - elapsed);
-      if (elapsed % 3 === 0) setPatternIndex(Math.floor(elapsed / 3) % SCREEN_PATTERNS.length);
+      setSecondsLeft(duration - elapsed);
+      if (screenTestMode === 'colors' && elapsed % 3 === 0) setPatternIndex(Math.floor(elapsed / 3) % SCREEN_PATTERNS.length);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [screenTest]);
+  }, [screenTestMode, stopScreenTest]);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) setScreenTestMode(null);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  useEffect(() => {
+    if (screenTestMode !== 'touch' || !touchCanvasRef.current) return;
+    const canvas = touchCanvasRef.current;
+    const resize = () => drawTouchGuides(canvas);
+    resize();
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [screenTestMode]);
+
+  const updateTouchPoint = (event: ReactPointerEvent<HTMLCanvasElement>, start = false) => {
+    const canvas = event.currentTarget;
+    const bounds = canvas.getBoundingClientRect();
+    const x = event.clientX - bounds.left;
+    const y = event.clientY - bounds.top;
+    const context = canvas.getContext('2d');
+    if (start) {
+      touchGestureRef.current = { minX: x, maxX: x, minY: y, maxY: y };
+      context?.beginPath();
+      context?.moveTo(x, y);
+      context?.setLineDash([]);
+      return;
+    }
+    const gesture = touchGestureRef.current;
+    if (!gesture) return;
+    gesture.minX = Math.min(gesture.minX, x);
+    gesture.maxX = Math.max(gesture.maxX, x);
+    gesture.minY = Math.min(gesture.minY, y);
+    gesture.maxY = Math.max(gesture.maxY, y);
+    if (context) {
+      context.strokeStyle = '#b8e14e';
+      context.lineWidth = 4;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      context.lineTo(x, y);
+      context.stroke();
+    }
+    const edge = Math.min(36, Math.min(bounds.width, bounds.height) * 0.08);
+    const centerX = bounds.width / 2;
+    const centerY = bounds.height / 2;
+    setTouchProgress((previous) => ({
+      top: previous.top || y <= edge,
+      right: previous.right || x >= bounds.width - edge,
+      bottom: previous.bottom || y >= bounds.height - edge,
+      left: previous.left || x <= edge,
+      horizontal: previous.horizontal || (
+        Math.abs(y - centerY) <= bounds.height * 0.08 &&
+        gesture.minX <= bounds.width * 0.2 &&
+        gesture.maxX >= bounds.width * 0.8
+      ),
+      vertical: previous.vertical || (
+        Math.abs(x - centerX) <= bounds.width * 0.08 &&
+        gesture.minY <= bounds.height * 0.2 &&
+        gesture.maxY >= bounds.height * 0.8
+      ),
+    }));
+  };
 
   useEffect(() => {
     if (videoRef.current && cameraStream) videoRef.current.srcObject = cameraStream;
@@ -212,11 +332,20 @@ function DeviceTests() {
       await context.resume();
       const oscillator = context.createOscillator();
       const gain = context.createGain();
-      oscillator.frequency.value = 440;
-      gain.gain.value = 0.08;
+      const notes = [523.25, 659.25, 783.99, 659.25];
+      const startAt = context.currentTime + 0.02;
+      gain.gain.setValueAtTime(0, context.currentTime);
+      notes.forEach((frequency, index) => {
+        const noteStart = startAt + index * 0.22;
+        oscillator.frequency.setValueAtTime(frequency, noteStart);
+        gain.gain.setValueAtTime(0, noteStart);
+        gain.gain.linearRampToValueAtTime(0.08, noteStart + 0.025);
+        gain.gain.setValueAtTime(0.08, noteStart + 0.16);
+        gain.gain.linearRampToValueAtTime(0, noteStart + 0.21);
+      });
       oscillator.connect(gain).connect(context.destination);
       oscillator.start();
-      oscillator.stop(context.currentTime + 0.6);
+      oscillator.stop(startAt + notes.length * 0.22);
       oscillator.onended = () => { void context?.close(); };
     } catch (error) {
       if (context && context.state !== 'closed') void context.close();
@@ -224,51 +353,103 @@ function DeviceTests() {
     }
   };
 
-  return <section className="space-y-4 rounded-2xl border border-line p-4">
-    <div>
-      <h2 className="font-bold text-ink">Screen, microphone, camera & speaker tests</h2>
-      <p className="mt-1 text-sm text-muted">Tests run only when you start them. Camera and microphone need your permission and work on HTTPS or localhost; previews and audio-level checks stay in this browser.</p>
-    </div>
-    <div className="grid gap-4 md:grid-cols-2">
-      <div className="space-y-2 rounded-xl bg-sunken p-4">
-        <h3 className="font-semibold text-ink">Screen colors and pixel check</h3>
-        <p className="text-sm text-muted">Cycles through nine solid colors for up to 30 seconds, then stops automatically. Look for stuck pixels; this is a visual check, not a hardware diagnosis.</p>
-        <Button variant="secondary" onClick={() => { setPatternIndex(0); setSecondsLeft(30); setScreenTest(true); }} disabled={screenTest}>Start color check</Button>
+  return <section className="overflow-hidden rounded-3xl border border-line/80 bg-surface shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-gradient-to-r from-brand-soft/70 via-surface to-sunken/60 px-4 py-4 sm:px-5">
+      <div>
+        <h2 className="text-lg font-bold text-ink">Device test center</h2>
+        <p className="mt-1 text-sm text-muted">Run a quick check on this device. Nothing starts until you choose a test.</p>
       </div>
-      <div className="space-y-2 rounded-xl bg-sunken p-4">
-        <h3 className="font-semibold text-ink">Microphone</h3>
-        <p className="text-sm text-muted">Speak to see the live input level. Audio is not recorded or uploaded.</p>
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-ok/20 bg-ok-soft px-3 py-1.5 text-xs font-semibold text-ok">
+        <Icon name="shield" size={14} /> Private by default
+      </span>
+    </div>
+    <div className="grid gap-3 p-3 sm:grid-cols-2 sm:gap-4 sm:p-4 xl:grid-cols-3">
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="display" size={19} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Screen colors</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">30 sec · fullscreen</span></div>
+            <p className="mt-1 text-sm leading-5 text-muted">Check nine colors for stuck pixels. This visual test does not diagnose or repair hardware.</p>
+          </div>
+        </div>
+        <Button variant="primary" className="mt-auto w-full" onClick={() => startScreenTest('colors')} disabled={screenTestMode !== null}>Start color check</Button>
+      </div>
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="touch" size={19} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Touch screen</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">6 touch zones</span></div>
+            <p className="mt-1 text-sm leading-5 text-muted">Swipe all four edges, then trace the horizontal and vertical center lines.</p>
+          </div>
+        </div>
+        <Button variant="primary" className="mt-auto w-full" onClick={() => startScreenTest('touch')} disabled={screenTestMode !== null}>Start touch check</Button>
+      </div>
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="microphone" size={19} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Microphone</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">Live input</span></div>
+            <p className="mt-1 text-sm leading-5 text-muted">Speak to see the input meter. Audio is not recorded or uploaded.</p>
+          </div>
+        </div>
         {micStream
-          ? <><div className="h-3 overflow-hidden rounded-full bg-line" role="meter" aria-label="Microphone input level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={micLevel}><div className="h-full bg-ok transition-[width]" style={{ width: `${micLevel}%` }} /></div><p className="text-sm text-muted" aria-live="polite">Input level: {micLevel}%</p><Button variant="secondary" onClick={stopMicrophone}>Stop microphone</Button></>
-          : <Button variant="secondary" onClick={() => { void startMicrophone(); }} disabled={micStarting}>{micStarting ? 'Starting microphone…' : 'Test microphone'}</Button>}
+          ? <div className="mt-auto space-y-2"><div className="h-2.5 overflow-hidden rounded-full bg-line" role="meter" aria-label="Microphone input level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={micLevel}><div className="h-full rounded-full bg-ok transition-[width]" style={{ width: `${micLevel}%` }} /></div><div className="flex items-center justify-between text-xs"><p className="font-medium text-ok" aria-live="polite">Input level: {micLevel}%</p><Button variant="secondary" className="min-h-9 px-3" onClick={stopMicrophone}>Stop test</Button></div></div>
+          : <Button variant="primary" className="mt-auto w-full" onClick={() => { void startMicrophone(); }} disabled={micStarting}>{micStarting ? 'Starting microphone…' : 'Test microphone'}</Button>}
         {micError && <p className="text-sm text-danger" role="alert">{micError}</p>}
       </div>
-      <div className="space-y-2 rounded-xl bg-sunken p-4">
-        <h3 className="font-semibold text-ink">Camera</h3>
-        <p className="text-sm text-muted">Shows a local preview only; nothing is recorded or uploaded.</p>
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="camera" size={19} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Camera</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">Local preview</span></div>
+            <p className="mt-1 text-sm leading-5 text-muted">Preview stays on this device. Nothing is recorded or uploaded.</p>
+          </div>
+        </div>
         {cameraStream
-          ? <><video ref={videoRef} autoPlay muted playsInline className="max-h-56 w-full rounded-lg bg-black" /><Button variant="secondary" onClick={stopCamera}>Stop camera</Button></>
-          : <Button variant="secondary" onClick={() => { void startCamera(); }} disabled={cameraStarting}>{cameraStarting ? 'Starting camera…' : 'Test camera'}</Button>}
+          ? <div className="mt-auto space-y-2"><video ref={videoRef} autoPlay muted playsInline className="aspect-video max-h-56 w-full rounded-xl border border-line bg-black object-contain" /><Button variant="secondary" className="w-full" onClick={stopCamera}>Stop camera</Button></div>
+          : <Button variant="primary" className="mt-auto w-full" onClick={() => { void startCamera(); }} disabled={cameraStarting}>{cameraStarting ? 'Starting camera…' : 'Test camera'}</Button>}
         {cameraError && <p className="text-sm text-danger" role="alert">{cameraError}</p>}
       </div>
-      <div className="space-y-2 rounded-xl bg-sunken p-4">
-        <h3 className="font-semibold text-ink">Speaker / headphones</h3>
-        <p className="text-sm text-muted">Plays a short, quiet 440 Hz tone. Lower your device volume first.</p>
-        <Button variant="secondary" onClick={() => { void testSpeaker(); }}>Play test tone</Button>
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-brand/40 sm:p-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name="speaker" size={19} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-ink">Speaker / headphones</h3><span className="rounded-full bg-sunken px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">Short chime</span></div>
+            <p className="mt-1 text-sm leading-5 text-muted">Play a quiet sound effect to check audio output. Lower volume first.</p>
+          </div>
+        </div>
+        <Button variant="primary" className="mt-auto w-full" onClick={() => { void testSpeaker(); }}><Icon name="speaker" size={16} />Play speaker sound</Button>
         {speakerError && <p className="text-sm text-danger" role="alert">{speakerError}</p>}
       </div>
     </div>
-    {screenTest && <div className="fixed inset-0 z-[100] flex flex-col items-center justify-between p-4 text-white" style={{ backgroundColor: SCREEN_PATTERNS[patternIndex].color }}>
-      <div className="flex w-full max-w-3xl items-center justify-between gap-2 rounded-xl bg-black/75 p-3 text-sm">
-        <span aria-live="polite">{SCREEN_PATTERNS[patternIndex].name} · {secondsLeft}s left</span>
-        <div className="flex gap-2">
-          <Button className="min-h-10 px-3" variant="secondary" onClick={() => setPatternIndex((index) => (index + SCREEN_PATTERNS.length - 1) % SCREEN_PATTERNS.length)}>Previous</Button>
-          <Button className="min-h-10 px-3" variant="secondary" onClick={() => setPatternIndex((index) => (index + 1) % SCREEN_PATTERNS.length)}>Next</Button>
-          <Button className="min-h-10 px-3" variant="secondary" onClick={() => setScreenTest(false)}>Exit test</Button>
+    {screenTestMode && <div className="fixed inset-0 z-[100] flex flex-col items-center justify-between overflow-hidden p-2 text-white sm:p-3" style={{ backgroundColor: screenTestMode === 'colors' ? SCREEN_PATTERNS[patternIndex].color : '#101210' }}>
+      {screenTestMode === 'touch' && <canvas
+        ref={touchCanvasRef}
+        aria-label="Touch screen drawing area"
+        className="absolute inset-0 h-full w-full touch-none"
+        onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); updateTouchPoint(event, true); }}
+        onPointerMove={(event) => updateTouchPoint(event)}
+        onPointerUp={() => { touchGestureRef.current = null; }}
+        onPointerCancel={() => { touchGestureRef.current = null; }}
+      />}
+      <div className="pointer-events-none relative z-10 flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl bg-black/80 p-2.5 text-sm sm:p-3">
+        <span className="w-full text-center sm:w-auto sm:text-left" aria-live="polite">{screenTestMode === 'colors' ? `${SCREEN_PATTERNS[patternIndex].name} · ${secondsLeft}s left` : `Touch test · ${secondsLeft}s left`}</span>
+        <div className="pointer-events-auto flex w-full justify-center gap-2 sm:w-auto">
+          {screenTestMode === 'colors' && <>
+            <Button className="min-h-11 flex-1 px-3 text-xs sm:flex-none sm:text-sm" variant="secondary" onClick={() => setPatternIndex((index) => (index + SCREEN_PATTERNS.length - 1) % SCREEN_PATTERNS.length)}>Previous</Button>
+            <Button className="min-h-11 flex-1 px-3 text-xs sm:flex-none sm:text-sm" variant="secondary" onClick={() => setPatternIndex((index) => (index + 1) % SCREEN_PATTERNS.length)}>Next</Button>
+          </>}
+          <Button className="min-h-11 flex-1 px-3 text-xs sm:flex-none sm:text-sm" variant="secondary" onClick={stopScreenTest}>Exit test</Button>
         </div>
       </div>
-      <p className="rounded-lg bg-black/75 px-3 py-2 text-xs">Check briefly, then exit. This test cannot confirm or repair physical screen damage.</p>
+      {screenTestMode === 'touch' ? <div className="pointer-events-none relative z-10 w-full max-w-3xl space-y-2 rounded-xl bg-black/80 p-3 text-center text-xs">
+        <p>Swipe the four borders, then trace across each dashed center line.</p>
+        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1" aria-live="polite">
+          {([['top', 'Top'], ['right', 'Right'], ['bottom', 'Bottom'], ['left', 'Left'], ['horizontal', 'Horizontal center'], ['vertical', 'Vertical center']] as const).map(([key, label]) => <span key={key} className={touchProgress[key] ? 'text-accent' : 'text-white'}>{touchProgress[key] ? '✓ ' : '○ '}{label}</span>)}
+        </div>
+      </div> : <p className="relative z-10 rounded-lg bg-black/75 px-3 py-2 text-xs">Check briefly, then exit. This test cannot confirm or repair physical screen damage.</p>}
     </div>}
+    {fullscreenError && <p className="text-sm text-warn" role="status">{fullscreenError}</p>}
   </section>;
 }
 

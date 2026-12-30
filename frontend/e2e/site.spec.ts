@@ -143,6 +143,40 @@ test.describe('tools work end to end', () => {
     await expect(page.getByRole('button', { name: 'Start color check' })).toBeEnabled();
   });
 
+  test('System Checker detects edge swipes and both center-cross strokes', async ({ page }) => {
+    await page.goto('/tools/system-information-checker');
+    await page.getByRole('button', { name: 'Start touch check' }).click();
+    const canvas = page.getByLabel('Touch screen drawing area');
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(300);
+    const swipe = async (fromX: number, fromY: number, toX: number, toY: number) => {
+      const box = await canvas.boundingBox();
+      expect(box).not.toBeNull();
+      if (!box) return;
+      const x1 = box.x + box.width * fromX;
+      const y1 = box.y + box.height * fromY;
+      const x2 = box.x + box.width * toX;
+      const y2 = box.y + box.height * toY;
+      await page.mouse.move(x1, y1);
+      await page.mouse.down();
+      for (let step = 1; step <= 12; step += 1) {
+        const fraction = step / 12;
+        await page.mouse.move(x1 + (x2 - x1) * fraction, y1 + (y2 - y1) * fraction);
+      }
+      await page.mouse.up();
+    };
+    await swipe(0.02, 0.015, 0.98, 0.015);
+    await swipe(0.99, 0.06, 0.99, 0.94);
+    await swipe(0.02, 0.985, 0.98, 0.985);
+    await swipe(0.01, 0.94, 0.01, 0.06);
+    await swipe(0.1, 0.5, 0.9, 0.5);
+    await swipe(0.5, 0.18, 0.5, 0.82);
+    for (const area of ['Top', 'Right', 'Bottom', 'Left', 'Horizontal center', 'Vertical center']) {
+      await expect(page.getByText(`✓ ${area}`, { exact: true })).toBeVisible();
+    }
+    await page.getByRole('button', { name: 'Exit test' }).click();
+  });
+
   test('Tool pages hide the shared Limits notes', async ({ page }) => {
     await page.goto('/tools/loan-mortgage-calculator');
     await expect(page.getByRole('heading', { name: 'How to use' })).toBeVisible();
